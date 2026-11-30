@@ -47,7 +47,7 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
-  /// Pindah tab bottom navigation. Dipakai oleh NavigationBar dan kartu modul di Home.
+  /// Pindah tab bottom navigation atau drawer.
   void _openTab(int index) {
     setState(() {
       _selectedIndex = index;
@@ -56,21 +56,149 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Daftar halaman dibuat di build() (bukan static const) supaya Home bisa
-    // menerima callback _openTab untuk berpindah tab.
+    // Seluruh 6 modul terintegrasi penuh ke dalam aplikasi
     final List<Widget> pages = [
       DashboardView(onOpenTab: _openTab),
       const ScannerScreen(),
       const SocialScreen(),
       const MissionPage(),
+      const StoryScreen(),
       const ProfileScreen(),
     ];
 
     return Scaffold(
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF16A34A), Color(0xFF15803D)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    margin: const EdgeInsets.only(bottom: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.eco,
+                          color: Color(0xFF16A34A),
+                          size: 32,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: const [
+                        Text(
+                          'Suap.in',
+                          style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Piring Cerdas, Bumi Lestari',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                        SizedBox(height: 6),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.home, color: Color(0xFF16A34A)),
+              title: const Text('Beranda & Ringkasan'),
+              selected: _selectedIndex == 0,
+              onTap: () {
+                Navigator.pop(context);
+                _openTab(0);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.qr_code_scanner, color: Color(0xFF16A34A)),
+              title: const Text('FoodScan AI & Karbon'),
+              selected: _selectedIndex == 1,
+              onTap: () {
+                Navigator.pop(context);
+                _openTab(1);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.leaderboard, color: Colors.blue),
+              title: const Text('Peringkat & Campus War'),
+              selected: _selectedIndex == 2,
+              onTap: () {
+                Navigator.pop(context);
+                _openTab(2);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.emoji_events, color: Colors.purple),
+              title: const Text('Tantangan & Misi'),
+              selected: _selectedIndex == 3,
+              onTap: () {
+                Navigator.pop(context);
+                _openTab(3);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_stories, color: Colors.teal),
+              title: const Text('Komik & Story Progression'),
+              selected: _selectedIndex == 4,
+              onTap: () {
+                Navigator.pop(context);
+                _openTab(4);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.military_tech, color: Colors.amber),
+              title: const Text('Gamifikasi & Level'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const DashboardPage()),
+                );
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.person, color: Colors.grey),
+              title: const Text('Profil Pengguna'),
+              selected: _selectedIndex == 5,
+              onTap: () {
+                Navigator.pop(context);
+                _openTab(5);
+              },
+            ),
+          ],
+        ),
+      ),
       body: pages[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _openTab,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -90,7 +218,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           NavigationDestination(
             icon: Icon(Icons.emoji_events_outlined),
             selectedIcon: Icon(Icons.emoji_events),
-            label: 'Tantangan',
+            label: 'Misi',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_stories_outlined),
+            selectedIcon: Icon(Icons.auto_stories),
+            label: 'Cerita',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
@@ -145,7 +278,7 @@ class DashboardView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Halo, Pejuang Hijau! 👋',
+                    'Halo, Pejuang Hijau!',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -199,7 +332,7 @@ class DashboardView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Modul Suap.in Mobile',
+              'Modul Terintegrasi Suap.in',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -218,10 +351,11 @@ class DashboardView extends StatelessWidget {
               subtitle: 'Kumpulkan XP, naikkan level, dan raih lencana',
               color: Colors.amber.shade800,
               onTap: () {
-                Navigator.push(context,
-                  MaterialPageRoute(builder: (context) => const DashboardPage())
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const DashboardPage()),
                 );
-              }
+              },
             ),
             _buildModuleCard(
               context,
@@ -245,13 +379,15 @@ class DashboardView extends StatelessWidget {
               title: 'Story Progression & Duel 1v1',
               subtitle: 'Buka bab komik digital dan tantang teman',
               color: Colors.teal.shade700,
-              onTap: () {
-                Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                builder: (_) => const StoryScreen(),
-                  ),
-                );
-              },
+              tabIndex: 4, // Cerita
+            ),
+            _buildModuleCard(
+              context,
+              icon: Icons.person_outline,
+              title: 'Profil & Akun Pengguna',
+              subtitle: 'Kelola identitas, statistik, dan riwayat login',
+              color: Colors.indigo.shade700,
+              tabIndex: 5, // Profil
             ),
           ],
         ),
@@ -265,8 +401,8 @@ class DashboardView extends StatelessWidget {
     required String title,
     required String subtitle,
     required Color color,
-    int? tabIndex, // tab tujuan di bottom navigation; null = modul belum punya halaman
-    VoidCallback? onTap, // aksi khusus (contoh: Gamifikasi membuka halamannya sendiri)
+    int? tabIndex,
+    VoidCallback? onTap,
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12.0),
@@ -288,17 +424,9 @@ class DashboardView extends StatelessWidget {
             onTap();
           } else if (tabIndex != null) {
             onOpenTab(tabIndex);
-          } else {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(content: Text('$title belum tersedia di versi mobile.')),
-              );
           }
         },
       ),
     );
   }
 }
-
-

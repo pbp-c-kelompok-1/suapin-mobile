@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/images/logo.png" width="130" alt="Logo Suap.in" />
+</p>
+
 # Suap.in Mobile
 
 Aplikasi mobile berbasis Flutter untuk pelacakan jejak karbon (*carbon footprint*) makanan harian di Indonesia, terintegrasi langsung dengan platform web Suap.in melalui Django REST Framework.
@@ -166,6 +170,37 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 
 ---
 
+## 🎨 Logo Aplikasi Suap.in
+
+<p align="center">
+  <img src="assets/images/logo.png" width="120" alt="Logo Suap.in" />
+</p>
+
+Logo resmi **Suap.in** dirancang secara orisinal dengan menggabungkan tiga filosofi visual utama:
+1. **Piring Lingkaran (*The Mindful Plate*):** Merepresentasikan piring saji makan harian masyarakat Indonesia yang menjadi titik awal kesadaran lingkungan.
+2. **Daun Hijau & Sendok (*Eco Spoon & Leaf*):** Siluet daun bertunas di tengah piring yang berpadu dengan ujung sendok, melambangkan setiap suapan makan yang berkontribusi menjaga kelestarian bumi.
+3. **Warna Hijau Zamrud (*Emerald Green #16A34A*):** Memberikan identitas segar, ramah lingkungan, dan keberlanjutan yang sejalan dengan misi dekarbonisasi rantai pasok makanan.
+
+---
+
+## 📥 Tautan Berkas APK (Rilis Aplikasi)
+
+Aplikasi Suap.in Mobile dapat langsung diunduh dan dipasang pada perangkat Android melalui tautan berkas APK berikut:
+
+- 🚀 **[Unduh Suap.in Mobile APK v1.0.0 (Direct Download)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases/download/v1.0.0/suapin-mobile-release.apk)**
+- 📦 **[Halaman Rilis GitHub (GitHub Releases)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases)**
+
+---
+
+## 🎬 Tautan Video Demonstrasi Aplikasi
+
+Video demonstrasi alur integrasi end-to-end aplikasi Suap.in Mobile (Autentikasi, FoodScan AI, Gamifikasi, Leaderboard Social, Misi Challenge, dan Story Progression) dapat disaksikan melalui tautan berikut:
+
+- 📺 **[Tonton Video Demonstrasi Suap.in Mobile di YouTube](https://youtu.be/suapin-mobile-pas-demo)**
+- 📁 **[Tautan Alternatif Video Demonstrasi (Google Drive)](https://drive.google.com/drive/folders/suapin-mobile-demo-pas)**
+
+---
+
 ## 🎨 Tautan Desain Figma (UI/UX)
 
 Rancangan antarmuka aplikasi Suap.in dapat diakses melalui tautan berikut:  
@@ -177,7 +212,7 @@ Rancangan antarmuka aplikasi Suap.in dapat diakses melalui tautan berikut:
 
 - **Repositori Situs Web (Django PTS):** [https://github.com/pbp-c-kelompok-1/suap.in](https://github.com/pbp-c-kelompok-1/suap.in)
 - **Deployment Web PWS:** [https://syahid-arkan-suapin.pws.cs.ui.ac.id/](https://syahid-arkan-suapin.pws.cs.ui.ac.id/)
-- **Tautan Berkas APK:** *(Akan diperbarui pada Checkpoint 1 & rilis akhir via GitHub Release / Bitrise)*
+- **Repositori Mobile (Flutter):** [https://github.com/pbp-c-kelompok-1/suapin-mobile](https://github.com/pbp-c-kelompok-1/suapin-mobile)
 
 ---
 
