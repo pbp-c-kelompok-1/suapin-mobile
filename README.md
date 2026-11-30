@@ -136,6 +136,54 @@ Integrasi data antara aplikasi mobile Flutter dan backend web Django (PWS) berja
 
 ---
 
+## 📱 Integrasi Story pada Flutter
+
+Kartu **Story Progression & Duel 1v1** pada Home membuka daftar komik dari API. Bab terkunci menampilkan syarat level dan tidak dapat dibuka. Bab terbuka menuju halaman detail yang mengambil narasi, dialog, pelajaran, ajakan, dan sumber dari API. Tombol **Duel 1v1** di kanan atas membuka daftar duel. Ketiga halaman menyediakan loading, pesan kosong, pesan kegagalan dan tombol coba lagi; tarik daftar ke bawah untuk memuat ulang.
+
+`lib/main.dart` menyediakan satu `CookieRequest` melalui Provider untuk seluruh aplikasi. `lib/modules/story/services/story_service.dart` memakai instance itu untuk semua permintaan. Model Dart mengikuti respons JSON backend dalam `lib/modules/story/models/story_models.dart`.
+
+```powershell
+flutter pub get
+flutter run
+```
+
+Default koneksi Android emulator adalah `http://10.0.2.2:8000`. Untuk HP fisik, ganti alamat dengan IP LAN komputer yang menjalankan Django, misalnya `flutter run --dart-define=SUAPIN_API=http://192.168.1.10:8000`. Django harus mendengarkan pada jaringan yang sama dan mengizinkan host tersebut. Untuk backend HTTPS yang sudah menyediakan endpoint Story, gunakan `flutter run --dart-define=SUAPIN_API=https://alamat-backend`. Konfigurasi berada di `lib/modules/story/story_config.dart`; HTTP lokal diizinkan pada build Android debug.
+
+Login mobile belum diimplementasikan pada kode autentikasi yang tersedia. Story menampilkan pesan sesi login bila server menolak akses. Setelah modul autentikasi menyediakan login JSON, gunakan instance `CookieRequest` dari Provider yang sama dan origin backend yang sama. Login di browser komputer tidak otomatis membuat sesi di aplikasi Android. Jika menjalankan Flutter web, backend juga perlu CORS yang mengizinkan origin Flutter dan cookie credentials; konfigurasi tersebut belum tersedia pada backend yang diperiksa.
+
+## 🌐 Endpoint Django REST Framework — Modul Story
+
+Implementasi endpoint berada di repo Django `suap.in`, pada `story/api_views.py`, `story/serializers.py`, dan `story/urls.py`.
+
+| Modul | Endpoint | Method | Keterangan Fungsi |
+|---|---|:---:|---|
+| **Story** | `/story/api/comics/` | `GET` | Mengambil daftar bab komik yang sudah terbit dan memiliki halaman, level pengguna, serta status terbukanya. Mendukung pencarian `q` dan filter `status=all`, `unlocked`, atau `locked`. |
+| | `/story/api/comics/<bab>/` | `GET` | Mengambil detail bab dan seluruh halaman cerita sesuai urutan. `<bab>` adalah nomor bab. Server memeriksa level pengguna; staf dapat meninjau draft sesuai aturan website. |
+| | `/story/api/challenges/` | `GET` | Mengambil daftar duel 1v1 yang melibatkan pengguna yang sedang login, peserta, status, waktu, pemenang, dan skor dari service website. |
+
+Ketiganya menggunakan serializer dan `Response` DRF, menghasilkan JSON, serta memerlukan cookie sesi login Django (`sessionid`). Respons tanpa sesi login adalah `403`; detail bab terkunci menghasilkan `403`, sedangkan bab yang tidak tersedia menghasilkan `404`. Daftar komik dibungkus dalam `comics`, detail dalam `comic`, dan daftar duel dalam `challenges`. Daftar dan detail komik juga memuat `user_level`. Daftar kosong tetap menghasilkan `200` dengan array kosong.
+
+Pada daftar duel, tantangan aktif yang sudah berakhir diselesaikan melalui service yang sama dengan website. Skor akhir menggunakan `result_snapshot` tersimpan. Data lama yang tidak lengkap menyertakan pesan `error`. Endpoint daftar duel ini hanya menerima `GET`; pembuatan dan aksi duel bukan bagian dari ketiga endpoint di tabel.
+
+Route `/story/`, `/story/<bab>/`, dan `/story/challenges/` tetap merupakan halaman website. Gunakan URL `/story/api/...` di tabel untuk mengambil JSON DRF.
+
+### Menjalankan dan memeriksa endpoint Story
+
+Jalankan dari folder backend Django `suap.in`:
+
+```powershell
+.\env\Scripts\python.exe -m pip install -r requirements.txt
+.\env\Scripts\python.exe manage.py migrate
+.\env\Scripts\python.exe manage.py test story
+.\env\Scripts\python.exe manage.py runserver
+```
+
+Untuk pemeriksaan manual, login melalui `http://127.0.0.1:8000/auth/login/`, lalu buka `http://127.0.0.1:8000/story/api/comics/`, detail nomor bab yang tersedia, dan `http://127.0.0.1:8000/story/api/challenges/` pada browser yang sama. Gunakan host yang sama saat login dan mengakses API agar cookie sesi ikut terkirim.
+
+Pengujian otomatis mencakup akses berdasarkan level, draft, urutan konten, pembatasan duel per pengguna, skor akhir, serta HTTP lokal dengan login website dan cookie sesi. Pengujian lokal tidak membuktikan endpoint sudah terpasang di PWS. Endpoint login JSON untuk Flutter belum tersedia pada backend yang diperiksa; form login website saat ini mengembalikan HTML/redirect.
+
+---
+
 ## 🎨 Tautan Desain Figma (UI/UX)
 
 Rancangan antarmuka aplikasi Suap.in dapat diakses melalui tautan berikut:  
