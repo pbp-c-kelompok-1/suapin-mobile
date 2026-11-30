@@ -173,13 +173,13 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 ## 🎨 Logo Aplikasi Suap.in
 
 <p align="center">
-  <img src="assets/images/logo.png" width="120" alt="Logo Suap.in" />
+  <img src="assets/images/logo.png" width="130" alt="Logo Suap.in" />
 </p>
 
-Logo resmi **Suap.in** dirancang secara orisinal dengan menggabungkan tiga filosofi visual utama:
-1. **Piring Lingkaran (*The Mindful Plate*):** Merepresentasikan piring saji makan harian masyarakat Indonesia yang menjadi titik awal kesadaran lingkungan.
-2. **Daun Hijau & Sendok (*Eco Spoon & Leaf*):** Siluet daun bertunas di tengah piring yang berpadu dengan ujung sendok, melambangkan setiap suapan makan yang berkontribusi menjaga kelestarian bumi.
-3. **Warna Hijau Zamrud (*Emerald Green #16A34A*):** Memberikan identitas segar, ramah lingkungan, dan keberlanjutan yang sejalan dengan misi dekarbonisasi rantai pasok makanan.
+Logo resmi **Suap.in** menampilkan maskot es campur khas nusantara dengan filosofi visual:
+1. **Maskot Mangkuk Ceria (*The Friendly Bowl*):** Karakter mangkuk sajian nusantara yang ramah, mengajak pengguna mencatat porsi makan harian secara menyenangkan dan konsisten (*gamified*).
+2. **Tunas Hijau (*Green Sprout*):** Tunas hijau di atas kepala maskot melambangkan benih kesadaran lingkungan yang terus bertumbuh dari setiap suapan makan yang bijak.
+3. **Identitas Keberlanjutan (*Sustainability Identity*):** Memadukan warna hijau alam dan nuansa ramah yang merepresentasikan misi bersama mengurangi jejak emisi karbon sektor pangan.
 
 ---
 
@@ -196,8 +196,8 @@ Aplikasi Suap.in Mobile dapat langsung diunduh dan dipasang pada perangkat Andro
 
 Video demonstrasi alur integrasi end-to-end aplikasi Suap.in Mobile (Autentikasi, FoodScan AI, Gamifikasi, Leaderboard Social, Misi Challenge, dan Story Progression) dapat disaksikan melalui tautan berikut:
 
-- 📺 **[Tonton Video Demonstrasi Suap.in Mobile di YouTube](https://youtu.be/suapin-mobile-pas-demo)**
-- 📁 **[Tautan Alternatif Video Demonstrasi (Google Drive)](https://drive.google.com/drive/folders/suapin-mobile-demo-pas)**
+- 📺 **[Tonton Video Demonstrasi Suap.in Mobile di YouTube]()**
+- 📁 **[Tautan Alternatif Video Demonstrasi (Google Drive)]()**
 
 ---
 
