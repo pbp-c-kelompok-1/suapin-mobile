@@ -1,0 +1,885 @@
+import 'package:flutter/material.dart';
+
+import '../models/challenge_models.dart';
+import '../services/challenge_controller.dart';
+import '../ui/ch_common.dart';
+import '../ui/ch_ui.dart';
+
+/// Halaman Laporan: padanan laporan.html + laporan.js di web.
+class LaporanView extends StatefulWidget {
+  final ChallengeController c;
+  final ValueChanged<int>? onOpenTab;
+  const LaporanView({super.key, required this.c, this.onOpenTab});
+
+  @override
+  State<LaporanView> createState() => _LaporanViewState();
+}
+
+class _LaporanViewState extends State<LaporanView> {
+  int _selWeek = 0; // minggu riwayat yang rinciannya terbuka (terbaru di indeks 0)
+
+  void _go(int tab) {
+    if (widget.onOpenTab != null) {
+      widget.onOpenTab!(tab);
+    } else {
+      chToast(context, 'Buka tab di bawah ya.', icon: 'alert');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final c = widget.c;
+    final d = c.data!;
+    final r = d.report;
+    final range = formatRange(
+      r?.weekStart ?? d.weeklyRanking?.weekStart ?? '',
+      r?.weekEnd ?? d.weeklyRanking?.weekEnd ?? '',
+    );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ChTopBar(title: 'Laporan minggu ini', chips: [
+        if (range.isNotEmpty) ChChip(child: Text(range, style: fredoka(15, t.text))),
+      ]),
+      _WeekCard(d: d, r: r, selWeek: _selWeek, onSelect: (i) => setState(() => _selWeek = i)),
+      const SizedBox(height: 26),
+      _ProjectionCard(r: r),
+      if (d.weeklyRanking != null) ...[
+        const SizedBox(height: 26),
+        _RecapCard(w: d.weeklyRanking!, d: d),
+      ],
+      const SizedBox(height: 26),
+      _RankCard(c: c, onOpenTab: _go),
+      if (d.weeklyRanking != null && d.weeklyRanking!.history.isNotEmpty) ...[
+        const SizedBox(height: 26),
+        _RankHistoryCard(w: d.weeklyRanking!),
+      ],
+    ]);
+  }
+}
+
+// =====================================================================
+// Kartu 1: total minggu ini + grafik batang + riwayat laporan
+// =====================================================================
+
+class _WeekCard extends StatelessWidget {
+  final ChallengeData d;
+  final ChReport? r;
+  final int selWeek;
+  final ValueChanged<int> onSelect;
+  const _WeekCard({required this.d, required this.r, required this.selWeek, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final total = d.weekly.fold<double>(0, (a, b) => a + b.v);
+    final dp = r?.deltaPercent;
+
+    Widget delta;
+    if (dp != null) {
+      final higher = dp > 0;
+      final txt = dp == 0
+          ? 'Rata-rata emisimu per hari sama dengan minggu lalu.'
+          : 'Rata-rata emisimu per hari ${dp.abs()}% ${higher ? 'lebih tinggi' : 'lebih rendah'} dibanding minggu lalu.';
+      final col = higher ? ChC.danger : t.greenText;
+      delta = _pill(t, col, txt, icon: 'down', flip: higher);
+    } else {
+      delta = _pill(t, t.text2, 'Belum bisa dibandingkan dengan minggu lalu karena datanya belum ada.');
+    }
+
+    return Raise(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: total),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, __) => Text(fmt1(v), style: fredoka(46, t.text, height: 1)),
+          ),
+          const SizedBox(width: 10),
+          Text('kg CO\u2082', style: nunito(16, t.text2, w: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 12),
+        delta,
+        const SizedBox(height: 20),
+        if (!d.hasWeekData)
+          const EmptyCard(
+            flat: true,
+            title: 'Belum ada scan minggu ini',
+            text: 'Grafik emisimu muncul setelah kamu scan makanan pertama.',
+          )
+        else ...[
+          _BarChart(weekly: d.weekly, cap: d.budgetMaxKg),
+          const SizedBox(height: 18),
+          Wrap(spacing: 16, runSpacing: 8, children: [
+            _legend(t, ChC.green500, 'Di bawah budget'),
+            _legend(t, ChC.danger, 'Lewat budget'),
+            _legend(t, ChC.blue500, 'Hari terbaik'),
+            _legend(t, t.bg, 'Belum ada data', outline: true),
+          ]),
+        ],
+        const SizedBox(height: 24),
+        _History(r: r?.history, selWeek: selWeek, onSelect: onSelect),
+      ]),
+    );
+  }
+
+  Widget _pill(ChT t, Color col, String text, {String? icon, bool flip = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          color: col == ChC.danger ? t.surface : (t.isDark ? ChC.teal500.withValues(alpha: 0.16) : ChC.green50),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[
+            Transform.rotate(angle: flip ? 3.14159 : 0, child: ChIcon(icon, size: 18, color: col)),
+            const SizedBox(width: 6),
+          ],
+          Flexible(child: Text(text, style: fredoka(14, col))),
+        ]),
+      );
+
+  Widget _legend(ChT t, Color col, String label, {bool outline = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: col,
+            borderRadius: BorderRadius.circular(5),
+            border: outline ? Border.all(color: t.shD) : null,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: nunito(13, t.text2, w: FontWeight.w800)),
+      ]);
+}
+
+class _BarChart extends StatelessWidget {
+  final List<ChWeekBar> weekly;
+  final double cap;
+  const _BarChart({required this.weekly, required this.cap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final withData = weekly.where((w) => w.hasData).toList();
+    final best = withData.isEmpty ? 0.0 : withData.map((w) => w.v).reduce((a, b) => a < b ? a : b);
+    final maxV = [cap, ...weekly.map((w) => w.v), 0.1].reduce((a, b) => a > b ? a : b) * 1.2;
+    const chartH = 210.0;
+    const labelH = 30.0;
+    const area = chartH - labelH;
+
+    return SizedBox(
+      height: chartH,
+      child: Stack(children: [
+        // garis budget putus-putus
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: labelH + (cap / maxV * area * 0.92),
+          child: Stack(clipBehavior: Clip.none, children: [
+            CustomPaint(size: const Size(double.infinity, 3), painter: _DashPainter(ChC.warn.withValues(alpha: 0.75))),
+            Positioned(
+              right: 0,
+              top: -24,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(8)),
+                child: Text('Budget ${fmt1(cap)}', style: nunito(12, const Color(0xFFB87400), w: FontWeight.w800)),
+              ),
+            ),
+          ]),
+        ),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (var i = 0; i < weekly.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: _col(t, weekly[i], best, maxV, area)),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  Widget _col(ChT t, ChWeekBar w, double best, double maxV, double area) {
+    final over = w.hasData && w.v > cap;
+    final isBest = w.hasData && !over && w.v == best;
+    final h = w.hasData ? (w.v / maxV * area * 0.92).clamp(6.0, area) : area * 0.04 + 6;
+    final tip = w.hasData ? '${fmt1(w.v)} kg' : (w.future ? 'Belum tiba' : 'Belum ada data');
+
+    BoxDecoration deco;
+    if (!w.hasData) {
+      deco = const BoxDecoration();
+    } else if (over) {
+      deco = BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16), bottom: Radius.circular(12)),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF7A7A), ChC.danger]),
+        boxShadow: const [BoxShadow(color: Color(0xFFA82D2D), offset: Offset(0, 4))],
+      );
+    } else if (isBest) {
+      deco = BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16), bottom: Radius.circular(12)),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ChC.blue400, ChC.blue600]),
+        boxShadow: const [BoxShadow(color: ChC.blue800, offset: Offset(0, 4))],
+      );
+    } else {
+      deco = BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16), bottom: Radius.circular(12)),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ChC.green400, ChC.green600]),
+        boxShadow: const [BoxShadow(color: ChC.green800, offset: Offset(0, 4))],
+      );
+    }
+
+    final pillar = Tooltip(
+      message: tip,
+      triggerMode: TooltipTriggerMode.tap,
+      child: SizedBox(
+        width: 44,
+        height: h,
+        child: w.hasData
+            ? DecoratedBox(decoration: deco)
+            : Opacity(opacity: w.future ? 0.45 : 1, child: InsetBox(radius: 12, depth: 3, blur: 6)),
+      ),
+    );
+
+    return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+      pillar,
+      const SizedBox(height: 8),
+      Text(w.d, style: nunito(13, w.today ? t.cta : t.text2, w: FontWeight.w800)),
+    ]);
+  }
+}
+
+class _DashPainter extends CustomPainter {
+  final Color color;
+  _DashPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 3;
+    double x = 0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, 1.5), Offset(x + 7, 1.5), p);
+      x += 12;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashPainter old) => old.color != color;
+}
+
+// ---------- riwayat laporan mingguan ----------
+
+class _History extends StatelessWidget {
+  final ChHistory? r;
+  final int selWeek;
+  final ValueChanged<int> onSelect;
+  const _History({required this.r, required this.selWeek, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final h = r;
+    final small = nunito(13.6, t.text2, w: FontWeight.w700, height: 1.45);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Laporan minggu-minggu sebelumnya', style: fredoka(18.4, t.text)),
+      const SizedBox(height: 6),
+      if (h == null || h.weeks.isEmpty)
+        Text('Belum ada laporan sebelumnya. Rekap mingguan akan tersimpan otomatis setelah minggu ini selesai.', style: small)
+      else ...[
+        Text('Geser ke kanan atau kiri untuk membuka ringkasan tiap minggu.', style: small),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 150,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: h.weeks.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, i) => GestureDetector(
+              onTap: () => onSelect(i),
+              child: _weekCard(t, h.weeks[i], selected: i == selWeek),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (selWeek < h.weeks.length) _details(t, h.weeks[selWeek]),
+        const SizedBox(height: 12),
+        Text(
+          'Dicatat sejak akunmu dibuat (${formatDateLong(h.joined)}) dan disimpan sampai sekitar 6 bulan terakhir.',
+          style: nunito(13.6, t.text2, w: FontWeight.w700, height: 1.45),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _weekCard(ChT t, ChHistWeek w, {required bool selected}) {
+    final dp = w.deltaPercent;
+    String? chip;
+    Color chipCol = t.text2;
+    if (dp != null) {
+      if (dp > 0) {
+        chip = 'Rata-rata harian ${w.deltaAbs ?? dp.abs()}% lebih tinggi';
+        chipCol = ChC.danger;
+      } else if (dp < 0) {
+        chip = 'Rata-rata harian ${w.deltaAbs ?? dp.abs()}% lebih rendah';
+        chipCol = t.greenText;
+      } else {
+        chip = 'Rata-rata harian sama';
+      }
+    }
+    return SizedBox(
+      width: 250,
+      child: Opacity(
+        opacity: w.hasData ? 1 : 0.75,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: selected ? Border.all(color: t.cta, width: 2) : null,
+          ),
+          child: InsetBox(
+            radius: 16,
+            depth: 3,
+            blur: 7,
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Flexible(child: Text(formatRange(w.start, w.end), style: fredoka(14.4, t.text))),
+                const SizedBox(width: 8),
+                Text(w.hasData ? '${fmt1(w.totalKg)} kg CO\u2082' : 'Tidak ada scan',
+                    style: nunito(13.6, w.hasData ? t.text : t.text2, w: FontWeight.w800)),
+              ]),
+              if (w.hasData) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: Container(
+                      height: 8,
+                      color: t.surface,
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: (w.bar / 100).clamp(0.0, 1.0).toDouble(),
+                        child: Container(color: ChC.green500),
+                      ),
+                    ),
+                  ),
+                ),
+                Text(
+                  '${w.daysLogged} hari scan \u00b7 ${w.scans} scan${w.overDays > 0 ? ' \u00b7 ${w.overDays} hari lewat budget' : ''}',
+                  style: nunito(12.8, t.text2, w: FontWeight.w700),
+                ),
+                if (chip != null) ...[
+                  const SizedBox(height: 4),
+                  Text('$chip dari minggu sebelumnya', style: nunito(12.8, chipCol, w: FontWeight.w700)),
+                ],
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _details(ChT t, ChHistWeek w) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Rincian ${formatRange(w.start, w.end)}', style: nunito(14, t.cta, w: FontWeight.w800)),
+          const SizedBox(height: 8),
+          for (final day in w.days)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: InsetBox(
+                radius: 14,
+                depth: 3,
+                blur: 6,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(children: [
+                  Expanded(
+                    flex: 3,
+                    child: Text(formatDayShort(day.date), style: nunito(13.6, day.hasData ? t.text : t.text2, w: FontWeight.w800)),
+                  ),
+                  Expanded(
+                    flex: 5,
+                    child: day.hasData
+                        ? Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            Text('${fmt2(day.totalKg)} kg CO\u2082',
+                                style: nunito(13.6, day.overBudget ? ChC.danger : t.text, w: FontWeight.w800)),
+                            Text(
+                              '${day.scans} scan \u00b7 budget ${fmt1(day.budgetKg)} kg${day.overBudget ? ' \u00b7 lewat budget' : ''}',
+                              style: nunito(11.5, t.text2, w: FontWeight.w700),
+                              textAlign: TextAlign.right,
+                            ),
+                          ])
+                        : Text('Tidak ada scan', textAlign: TextAlign.right, style: nunito(12, t.text2, w: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+            ),
+        ],
+      );
+}
+
+// =====================================================================
+// Kartu 2: proyeksi setahun
+// =====================================================================
+
+class _ProjectionCard extends StatelessWidget {
+  final ChReport? r;
+  const _ProjectionCard({required this.r});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final p = r?.projection;
+    final h = r?.history;
+    final body = nunito(14.7, t.text2, w: FontWeight.w700, height: 1.5);
+
+    return Raise(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Proyeksi setahun', style: fredoka(18.4, t.text)),
+        const SizedBox(height: 6),
+        Text('Kalau pola makanmu tetap seperti sekarang, ini perkiraan emisi CO\u2082-mu selama setahun.',
+            style: nunito(15.2, t.text2, w: FontWeight.w700, height: 1.45)),
+        const SizedBox(height: 14),
+        if (p == null) ...[
+          _big(t, '\u2013', 'kg CO\u2082 per tahun'),
+          const SizedBox(height: 12),
+          Text('Scan makanan minggu ini untuk melihat perkiraan emisi tahunanmu.', style: body),
+        ] else ...[
+          _big(t, '${p.kg}', 'kg CO\u2082 per tahun'),
+          const SizedBox(height: 12),
+          Text.rich(TextSpan(style: body, children: [
+            const TextSpan(text: 'Berdasarkan rata-rata '),
+            TextSpan(text: '${fmt1(p.dailyAvgKg)} kg CO\u2082 per hari', style: nunito(14.7, t.text, w: FontWeight.w800)),
+            TextSpan(text: ', dari ${p.daysLogged} hari yang kamu scan.'),
+          ])),
+          const SizedBox(height: 18),
+          _compareRow(t, 'Proyeksimu', p.barMine, '${p.kg} kg',
+              p.isOver ? const [Color(0xFFFF7A7A), ChC.danger] : const [ChC.green400, ChC.green600]),
+          const SizedBox(height: 12),
+          _compareRow(t, 'Budget setahun', p.barBudget, '${p.budgetYearKg} kg', const [Color(0xFFFFC24D), ChC.warn]),
+          const SizedBox(height: 12),
+          Text('Budget tahunanmu setara dengan ${p.budgetYearKg} kg CO\u2082.', style: nunito(12.5, t.text2, w: FontWeight.w700)),
+          const SizedBox(height: 16),
+          _verdict(t, p),
+          if (r?.savingsKg != null && r!.savingsKg! > 0) ...[
+            const SizedBox(height: 16),
+            _save(t, r!),
+          ],
+          if (p.lowConfidence) ...[
+            const SizedBox(height: 14),
+            Text('Perkiraan masih awal karena baru ${p.daysLogged} hari yang kamu scan. Tambah data scan agar hasilnya makin akurat.',
+                style: nunito(13, t.text2, w: FontWeight.w700, height: 1.45)),
+          ],
+        ],
+        if (h != null && h.projectionKg != null && h.weeksWithData >= 2) ...[
+          const SizedBox(height: 18),
+          Text('Dari riwayat laporanmu', style: nunito(15, t.text, w: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text.rich(TextSpan(style: body, children: [
+            TextSpan(text: 'Dari ${h.weeksWithData} minggu yang tercatat, rata-rata emisimu '),
+            TextSpan(text: '${fmt1(h.avgDayKg ?? 0)} kg', style: nunito(14.7, t.text, w: FontWeight.w800)),
+            const TextSpan(text: ' per hari. Kalau pola itu berlanjut, perkiraannya sekitar '),
+            TextSpan(text: '${h.projectionKg} kg', style: nunito(14.7, t.text, w: FontWeight.w800)),
+            const TextSpan(text: ' per tahun.'),
+          ])),
+          if (h.best != null) ...[
+            const SizedBox(height: 6),
+            Text('Minggu terbaikmu: ${formatRange(h.best!.start, h.best!.end)}, rata-rata ${fmt1(h.best!.avgDayKg)} kg per hari.', style: body),
+          ],
+        ],
+      ]),
+    );
+  }
+
+  Widget _big(ChT t, String v, String unit) => Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(v, style: fredoka(41.6, t.text, height: 1)),
+          const SizedBox(width: 10),
+          Flexible(child: Text(unit, style: nunito(16, t.text2, w: FontWeight.w800))),
+        ],
+      );
+
+  Widget _compareRow(ChT t, String label, int pct, String val, List<Color> colors) => Row(children: [
+        SizedBox(width: 96, child: Text(label, style: nunito(13, t.text2, w: FontWeight.w800))),
+        Expanded(
+          child: InsetBox(
+            height: 16,
+            padding: const EdgeInsets.all(3),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: (pct / 100).clamp(0.02, 1.0).toDouble()),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, __) => FractionallySizedBox(
+                  widthFactor: v,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      gradient: LinearGradient(colors: colors),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(width: 62, child: Text(val, textAlign: TextAlign.right, style: fredoka(14.7, t.text))),
+      ]);
+
+  Widget _verdict(ChT t, ChProjection p) {
+    final over = p.isOver;
+    final bg = over ? const Color(0xFFFFF4DD) : (t.isDark ? ChC.teal500.withValues(alpha: 0.16) : ChC.green50);
+    final fg = over ? const Color(0xFF7A4E00) : (t.isDark ? ChC.green300 : ChC.green800);
+    final bold = nunito(14.4, fg, w: FontWeight.w800, height: 1.45);
+    final norm = nunito(14.4, fg, w: FontWeight.w700, height: 1.45);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        if (!over) ...[ChIcon('leaf', size: 24, color: t.ok), const SizedBox(width: 10)],
+        Expanded(
+          child: Text.rich(TextSpan(style: norm, children: over
+              ? [
+                  TextSpan(text: 'Jika pola ini berlanjut, emisi tahunanmu diperkirakan ${p.gapKg} kg CO\u2082 (${p.gapPercent}%) '),
+                  TextSpan(text: 'di atas budget', style: bold),
+                  const TextSpan(text: '. Coba pilih makanan yang lebih rendah karbon, ya!'),
+                ]
+              : [
+                  TextSpan(text: 'Kabar baik! Emisi tahunanmu diperkirakan ${p.gapKg} kg CO\u2082 (${p.gapPercent}%) '),
+                  TextSpan(text: 'di bawah budget', style: bold),
+                  const TextSpan(text: '. Pertahankan, ya!'),
+                ])),
+        ),
+      ]),
+    );
+  }
+
+  Widget _save(ChT t, ChReport r) {
+    final saving = r.isSaving == true;
+    final trees = (r.savingsTrees ?? 0) > 0 ? ' (setara serapan sekitar ${r.savingsTrees} pohon dalam setahun)' : '';
+    final text = saving
+        ? 'Dibanding minggu lalu, kalau ritme ini kamu pertahankan selama setahun, kamu bisa menghemat sekitar ${r.savingsKg} kg CO\u2082$trees.'
+        : 'Dibanding minggu lalu, kalau ritme ini berlanjut selama setahun, emisimu bertambah sekitar ${r.savingsKg} kg CO\u2082.';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        if (saving) ...[ChIcon('leaf', size: 28, color: t.ok), const SizedBox(width: 12)],
+        Expanded(child: Text(text, style: nunito(14, t.text, w: FontWeight.w700, height: 1.45))),
+      ]),
+    );
+  }
+}
+
+// =====================================================================
+// Rekap peringkat minggu berjalan
+// =====================================================================
+
+class _RecapCard extends StatelessWidget {
+  final ChWeeklyRanking w;
+  final ChallengeData d;
+  const _RecapCard({required this.w, required this.d});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final ranked = w.position != null;
+    final campus = (w.hasCampus && w.campusPosition != null) ? ' \u00b7 Kampus #${w.campusPosition} dari ${w.campusTotal}' : '';
+    final sub = ranked
+        ? 'dari ${w.totalUsers} pengguna minggu ini$campus'
+        : 'Scanmu minggu ini: ${w.scans}. Minimal ${w.minScans} scan untuk masuk peringkat.';
+
+    Color msgBg = t.bg, msgFg = t.text;
+    if (w.tone == 'top') {
+      msgBg = t.isDark ? ChC.green500.withValues(alpha: 0.16) : ChC.green50;
+      msgFg = t.isDark ? ChC.green300 : ChC.green800;
+    } else if (w.tone == 'good') {
+      msgBg = t.isDark ? ChC.teal500.withValues(alpha: 0.16) : ChC.teal50;
+      msgFg = t.isDark ? ChC.teal300 : ChC.teal800;
+    } else if (w.tone == 'push') {
+      msgBg = const Color(0xFFFFF4DD);
+      msgFg = const Color(0xFF7A4E00);
+    }
+
+    return Raise(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.spaceBetween, children: [
+          Text('Minggu ${formatRange(w.weekStart, w.weekEnd)}', style: fredoka(15, t.text2)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: t.isDark ? ChC.teal500.withValues(alpha: 0.16) : ChC.teal50,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text('Minggu berjalan', style: nunito(12.5, t.isDark ? ChC.teal300 : ChC.teal700, w: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Text(ranked ? 'Kamu peringkat ke-${w.position}!' : 'Kamu belum masuk peringkat', style: fredoka(25.6, t.text, height: 1.15)),
+        const SizedBox(height: 2),
+        Text(sub, style: nunito(15, t.text2, w: FontWeight.w700)),
+        const SizedBox(height: 12),
+        if (w.message.isNotEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(color: msgBg, borderRadius: BorderRadius.circular(18)),
+            child: Text(w.message, style: nunito(15, msgFg, w: FontWeight.w700, height: 1.45)),
+          ),
+        if (w.liveNotice.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(16)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ChIcon('trophy', size: 22, color: ChC.warn),
+              const SizedBox(width: 10),
+              Expanded(child: Text(w.liveNotice, style: nunito(14, t.text, w: FontWeight.w700, height: 1.4))),
+            ]),
+          ),
+        ],
+        if (w.top.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text('Tiga teratas minggu ini', style: fredoka(15.2, t.text2)),
+          const SizedBox(height: 10),
+          for (final r in w.top) Padding(padding: const EdgeInsets.only(bottom: 12), child: _RankRow(r: r, myAvatar: d.user.avatar)),
+        ],
+      ]),
+    );
+  }
+}
+
+class _RankRow extends StatelessWidget {
+  final ChRankRow r;
+  final int myAvatar;
+  const _RankRow({required this.r, required this.myAvatar});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    Color posCol = t.bg;
+    Color posFg = t.text2;
+    if (r.pos == 1) {
+      posCol = const Color(0xFFFFC24D);
+      posFg = Colors.white;
+    } else if (r.pos == 2) {
+      posCol = const Color(0xFFB8C4C2);
+      posFg = Colors.white;
+    } else if (r.pos == 3) {
+      posCol = const Color(0xFFD99A6C);
+      posFg = Colors.white;
+    }
+    return Container(
+      decoration: r.isMe
+          ? BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: ChC.teal300, width: 3))
+          : null,
+      child: Raise(
+        depth: 5,
+        radius: 20,
+        gradient: r.isMe ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [t.isDark ? ChC.teal500.withValues(alpha: 0.2) : ChC.teal50, t.surface]) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: posCol, shape: BoxShape.circle),
+            child: Text('${r.pos}', style: fredoka(14, posFg)),
+          ),
+          const SizedBox(width: 12),
+          ChAvatar(r.isMe ? myAvatar : r.avatar, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(r.isMe ? 'Kamu' : r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: nunito(15, t.text, w: FontWeight.w800)),
+              Text('${r.scans} scan \u00b7 total ${fmt1(r.kg)} kg', style: nunito(12.5, t.text2, w: FontWeight.w700)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: numId(r.avg), style: fredoka(15, t.text)),
+            TextSpan(text: ' g/scan', style: nunito(12, t.text2, w: FontWeight.w700)),
+          ])),
+        ]),
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// Peringkat mingguan (tab Teman / Kampus / Nasional)
+// =====================================================================
+
+class _RankCard extends StatelessWidget {
+  final ChallengeController c;
+  final ValueChanged<int> onOpenTab;
+  const _RankCard({required this.c, required this.onOpenTab});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    final d = c.data!;
+    final tab = d.rank[c.rankTab]!;
+    final minScans = d.weeklyRanking?.minScans ?? 3;
+
+    Widget body;
+    if (tab.empty != null) {
+      body = _empty(tab, minScans);
+    } else {
+      final rows = <Widget>[];
+      for (var i = 0; i < tab.items.length; i++) {
+        final r = tab.items[i];
+        if (r.isMe && i > 0 && r.pos > tab.items[i - 1].pos + 1) {
+          rows.add(Center(child: Text('\u22ef', style: nunito(16, t.text2, w: FontWeight.w800))));
+        }
+        rows.add(_RankRow(r: r, myAvatar: d.user.avatar));
+      }
+      body = Column(children: [for (final w in rows) Padding(padding: const EdgeInsets.only(bottom: 12), child: w)]);
+    }
+
+    return Raise(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Peringkat mingguan', style: fredoka(21.6, t.text)),
+        const SizedBox(height: 4),
+        Text('Diurutkan dari rata-rata emisi per scan paling rendah. Minimal $minScans scan per minggu.',
+            style: nunito(14.4, t.text2, w: FontWeight.w700)),
+        const SizedBox(height: 14),
+        InsetBox(
+          padding: const EdgeInsets.all(5),
+          child: Row(children: [
+            for (final k in const [('teman', 'Teman'), ('kampus', 'Kampus'), ('nasional', 'Nasional')])
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => c.setRankTab(k.$1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    decoration: BoxDecoration(
+                      color: c.rankTab == k.$1 ? t.cta : Colors.transparent,
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: c.rankTab == k.$1
+                          ? [BoxShadow(color: t.ctaEdge, offset: const Offset(0, 3)), BoxShadow(color: t.ctaGlow, offset: const Offset(0, 8), blurRadius: 14)]
+                          : null,
+                    ),
+                    child: Center(child: Text(k.$2, style: fredoka(15, c.rankTab == k.$1 ? Colors.white : t.text2))),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        body,
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          ChunkyButton(
+            label: 'Bagikan ke Story',
+            icon: 'share',
+            onPressed: () => chToast(context, 'Kartu bagikan belum tersedia di mobile.', icon: 'share'),
+          ),
+          ChunkyButton(label: 'Tantang teman', icon: 'sword', kind: ChBtnKind.ghost, onPressed: () => onOpenTab(4)),
+          ChunkyButton(label: 'Leaderboard Social', icon: 'trophy', kind: ChBtnKind.ghost, onPressed: () => onOpenTab(2)),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _empty(ChRankTab tab, int minScans) {
+    String title, text;
+    List<Widget> actions;
+    switch (tab.empty) {
+      case 'no_friends':
+        title = 'Kamu belum punya teman';
+        text = 'Tambah teman untuk adu emisi tiap minggu.';
+        actions = [ChunkyButton(label: 'Cari teman', icon: 'userplus', kind: ChBtnKind.ok, onPressed: () => onOpenTab(2))];
+        break;
+      case 'no_campus':
+        title = 'Kamu belum memilih kampus';
+        text = 'Pilih kampusmu untuk melihat peringkat teman satu kampus.';
+        actions = [ChunkyButton(label: 'Pilih kampus', icon: 'building', kind: ChBtnKind.ok, onPressed: () => onOpenTab(2))];
+        break;
+      case 'no_scan':
+        title = 'Kamu belum pernah scan';
+        text = 'Scan makanan dulu untuk melihat posisimu di peringkat.';
+        actions = [ChunkyButton(label: 'Scan makanan', icon: 'camera', kind: ChBtnKind.ok, onPressed: () => onOpenTab(1))];
+        break;
+      case 'no_scan_week':
+        title = 'Belum ada scan minggu ini';
+        text = 'Scan makananmu minggu ini supaya kamu masuk peringkat.';
+        actions = [ChunkyButton(label: 'Scan makanan', icon: 'camera', kind: ChBtnKind.ok, onPressed: () => onOpenTab(1))];
+        break;
+      case 'few_scans':
+        title = 'Scan ${tab.need} makanan lagi';
+        text = 'Peringkat dihitung dari minimal $minScans scan per minggu. Sedikit lagi kamu masuk!';
+        actions = [ChunkyButton(label: 'Scan makanan', icon: 'camera', kind: ChBtnKind.ok, onPressed: () => onOpenTab(1))];
+        break;
+      default:
+        title = 'Belum ada peringkat';
+        text = 'Belum ada yang masuk peringkat minggu ini. Jadilah yang pertama!';
+        actions = [ChunkyButton(label: 'Scan makanan', icon: 'camera', kind: ChBtnKind.ok, onPressed: () => onOpenTab(1))];
+    }
+    return EmptyCard(flat: true, title: title, text: text, actions: actions);
+  }
+}
+
+class _RankHistoryCard extends StatelessWidget {
+  final ChWeeklyRanking w;
+  const _RankHistoryCard({required this.w});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    return Raise(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Riwayat peringkat', style: fredoka(21.6, t.text)),
+        const SizedBox(height: 4),
+        Text('Riwayat ${w.historyWeeks} minggu terakhir (sekitar 4 bulan), lengkap dengan tanggalnya.',
+            style: nunito(14.4, t.text2, w: FontWeight.w700)),
+        const SizedBox(height: 14),
+        for (final h in w.history) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(t, h)),
+      ]),
+    );
+  }
+
+  Widget _row(ChT t, ChRankHist h) {
+    Widget main;
+    String sub = '';
+    if (h.status == 'ranked') {
+      main = Text.rich(TextSpan(children: [
+        TextSpan(text: '#${h.position}', style: fredoka(15, (h.position ?? 9) <= 3 ? ChC.warn : t.text)),
+        TextSpan(text: ' dari ${h.total}', style: nunito(14.4, t.text, w: FontWeight.w800)),
+      ]));
+      sub = '${h.scans} scan \u00b7 ${numId(h.avg)} g/scan'
+          '${h.campusPosition != null ? ' \u00b7 Kampus #${h.campusPosition} dari ${h.campusTotal}' : ''}';
+    } else if (h.status == 'few') {
+      main = Text('Belum masuk peringkat', style: nunito(14.4, t.text2, w: FontWeight.w800));
+      sub = '${h.scans} scan (minimal ${w.minScans})';
+    } else {
+      main = Text('Tidak ada scan', style: nunito(14.4, t.text2, w: FontWeight.w800));
+    }
+    return Raise(
+      depth: 3,
+      radius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(formatRange(h.weekStart, h.weekEnd), style: nunito(12.8, t.text2, w: FontWeight.w800)),
+            const SizedBox(height: 2),
+            main,
+            if (sub.isNotEmpty) Text(sub, style: nunito(12.5, t.text2, w: FontWeight.w700)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
