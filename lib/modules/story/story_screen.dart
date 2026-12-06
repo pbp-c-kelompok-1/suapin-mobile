@@ -8,6 +8,7 @@ import 'story_challenges_screen.dart';
 import 'story_detail_screen.dart';
 import 'widgets/story_async_view.dart';
 import 'story_rewards_screen.dart';
+import 'widgets/story_progress_section.dart';
 
 class StoryScreen extends StatefulWidget {
   const StoryScreen({super.key});
@@ -19,6 +20,7 @@ class StoryScreen extends StatefulWidget {
 class _StoryScreenState extends State<StoryScreen> {
   String _query = '';
   String _filter = 'all';
+  int _refreshVersion = 0;
 
   static const Color _background = Color(0xFFE7F5EE);
   static const Color _teal = Color(0xFF0C7775);
@@ -41,16 +43,28 @@ class _StoryScreenState extends State<StoryScreen> {
     }).toList();
   }
 
-  void _openRewards() {
-    Navigator.of(
+  Future<void> _openRewards() async {
+    await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const StoryRewardsScreen()));
+
+    if (!mounted) return;
+
+    setState(() {
+      _refreshVersion++;
+    });
   }
 
-  void _openChallenges() {
-    Navigator.of(context).push(
+  Future<void> _openChallenges() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const StoryChallengesScreen()),
     );
+
+    if (!mounted) return;
+
+    setState(() {
+      _refreshVersion++;
+    });
   }
 
   @override
@@ -111,13 +125,16 @@ class _StoryScreenState extends State<StoryScreen> {
           ),
           Expanded(
             child: StoryAsyncView<StoryCatalog>(
-              key: ObjectKey(request),
+              key: ValueKey((request, _refreshVersion)),
               load: StoryService(request).fetchComics,
               children: (context, catalog) {
                 final comics = _filterComics(catalog.comics);
 
                 return [
-                  _buildLevelCard(catalog.userLevel),
+                  StoryProgressSection(
+                    service: StoryService(request),
+                    userLevel: catalog.userLevel,
+                  ),
                   const SizedBox(height: 20),
 
                   TextField(
@@ -194,36 +211,23 @@ class _StoryScreenState extends State<StoryScreen> {
     );
   }
 
-  Widget _buildLevelCard(int level) {
-    return Card(
-      color: Colors.white,
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'PERJALANANMU',
-              style: TextStyle(
-                color: _teal,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.3,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Level $level',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text('Buka cerita baru seiring kenaikan levelmu.'),
-          ],
-        ),
-      ),
-    );
+  String _chapterScene(int bab) {
+    switch (bab) {
+      case 1:
+        return 'farm';
+      case 2:
+        return 'kitchen';
+      case 3:
+        return 'journey';
+      case 4:
+        return 'garden';
+      case 5:
+        return 'market';
+      case 6:
+        return 'canteen';
+      default:
+        return 'farm';
+    }
   }
 
   Widget _buildComicCard(StoryComic comic) {
@@ -237,22 +241,81 @@ class _StoryScreenState extends State<StoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 100,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: comic.isUnlocked
-                    ? const Color(0xFFD4EDE3)
-                    : const Color(0xFFE8EBE7),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                comic.isUnlocked
-                    ? Icons.auto_stories_rounded
-                    : Icons.lock_outline,
-                size: 48,
-                color: _teal,
-              ),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: ColorFiltered(
+                    colorFilter: comic.isUnlocked
+                        ? const ColorFilter.mode(
+                            Colors.transparent,
+                            BlendMode.srcOver,
+                          )
+                        : const ColorFilter.matrix([
+                            0.2126,
+                            0.7152,
+                            0.0722,
+                            0,
+                            0,
+                            0.2126,
+                            0.7152,
+                            0.0722,
+                            0,
+                            0,
+                            0.2126,
+                            0.7152,
+                            0.0722,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            1,
+                            0,
+                          ]),
+                    child: Image.asset(
+                      'assets/images/story-scene-${_chapterScene(comic.bab)}.png',
+                      height: 140,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 140,
+                          width: double.infinity,
+                          color: const Color(0xFFD4EDE3),
+                          child: const Icon(
+                            Icons.auto_stories_rounded,
+                            color: _teal,
+                            size: 48,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      comic.bab.toString().padLeft(2, '0'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF142820),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Row(

@@ -6,13 +6,11 @@ import 'story_progress_card.dart';
 
 class StoryProgressSection extends StatefulWidget {
   final StoryService service;
-  final String username;
   final int userLevel;
 
   const StoryProgressSection({
     super.key,
     required this.service,
-    required this.username,
     required this.userLevel,
   });
 
@@ -23,24 +21,25 @@ class StoryProgressSection extends StatefulWidget {
 class _StoryProgressSectionState extends State<StoryProgressSection> {
   late Future<StoryProgress> _future;
 
+  Future<StoryProgress> _fetchProgress() async {
+    final catalog = await widget.service.fetchChallengeCatalog();
+
+    return widget.service.fetchProgress(expectedUsername: catalog.username);
+  }
+
   @override
   void initState() {
     super.initState();
-    _loadProgress();
-  }
-
-  void _loadProgress() {
-    _future = widget.service.fetchProgress(expectedUsername: widget.username);
+    _future = _fetchProgress();
   }
 
   @override
   void didUpdateWidget(covariant StoryProgressSection oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.username != widget.username ||
-        oldWidget.userLevel != widget.userLevel ||
+    if (oldWidget.userLevel != widget.userLevel ||
         oldWidget.service.request != widget.service.request) {
-      _loadProgress();
+      _future = _fetchProgress();
     }
   }
 
@@ -84,19 +83,13 @@ class _StoryProgressSectionState extends State<StoryProgressSection> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    'Level ${widget.userLevel}',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   const Text('Progress XP belum dapat dimuat.'),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () {
-                      setState(_loadProgress);
+                      setState(() {
+                        _future = _fetchProgress();
+                      });
                     },
                     icon: const Icon(Icons.refresh),
                     label: const Text('Coba lagi'),
