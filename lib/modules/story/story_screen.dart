@@ -124,86 +124,120 @@ class _StoryScreenState extends State<StoryScreen> {
             ),
           ),
           Expanded(
-            child: StoryAsyncView<StoryCatalog>(
-              key: ValueKey((request, _refreshVersion)),
-              load: StoryService(request).fetchComics,
-              children: (context, catalog) {
-                final comics = _filterComics(catalog.comics);
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: StoryAsyncView<StoryCatalog>(
+                  key: ValueKey((request, _refreshVersion)),
+                  load: StoryService(request).fetchComics,
+                  children: (context, catalog) {
+                    final comics = _filterComics(catalog.comics);
 
-                return [
-                  StoryProgressSection(
-                    service: StoryService(request),
-                    userLevel: catalog.userLevel,
-                  ),
-                  const SizedBox(height: 20),
-
-                  TextField(
-                    onChanged: (value) {
-                      setState(() => _query = value);
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Cari judul atau topik cerita...',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                    return [
+                      StoryProgressSection(
+                        service: StoryService(request),
+                        userLevel: catalog.userLevel,
                       ),
-                    ),
-                  ),
+                      const SizedBox(height: 20),
 
-                  const SizedBox(height: 12),
-
-                  DropdownButtonFormField<String>(
-                    initialValue: _filter,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Tampilkan bab',
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                      TextField(
+                        onChanged: (value) {
+                          setState(() => _query = value);
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Cari judul atau topik cerita...',
+                          prefixIcon: const Icon(Icons.search),
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
                       ),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('Semua bab')),
-                      DropdownMenuItem(
-                        value: 'unlocked',
-                        child: Text('Bab terbuka'),
+
+                      const SizedBox(height: 12),
+
+                      DropdownButtonFormField<String>(
+                        initialValue: _filter,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'Tampilkan bab',
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text('Semua bab'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'unlocked',
+                            child: Text('Bab terbuka'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'locked',
+                            child: Text('Bab terkunci'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _filter = value);
+                          }
+                        },
                       ),
-                      DropdownMenuItem(
-                        value: 'locked',
-                        child: Text('Bab terkunci'),
+
+                      const SizedBox(height: 16),
+
+                      Text(
+                        '${comics.length} bab ditemukan',
+                        style: const TextStyle(color: Color(0xFF52645C)),
                       ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _filter = value);
-                      }
-                    },
-                  ),
 
-                  const SizedBox(height: 16),
+                      const SizedBox(height: 12),
 
-                  Text(
-                    '${comics.length} bab ditemukan',
-                    style: const TextStyle(color: Color(0xFF52645C)),
-                  ),
+                      if (comics.isEmpty)
+                        const StoryMessage(
+                          icon: Icons.auto_stories_outlined,
+                          title: 'Cerita tidak ditemukan',
+                          message: 'Coba kata kunci atau filter lainnya.',
+                        ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth;
 
-                  const SizedBox(height: 12),
+                          final columns = width >= 1000
+                              ? 3
+                              : width >= 600
+                              ? 2
+                              : 1;
 
-                  if (comics.isEmpty)
-                    const StoryMessage(
-                      icon: Icons.auto_stories_outlined,
-                      title: 'Cerita tidak ditemukan',
-                      message: 'Coba kata kunci atau filter lainnya.',
-                    ),
+                          const spacing = 16.0;
 
-                  for (final comic in comics) _buildComicCard(comic),
-                ];
-              },
+                          final cardWidth =
+                              (width - (spacing * (columns - 1))) / columns;
+
+                          return Wrap(
+                            spacing: spacing,
+                            runSpacing: spacing,
+                            children: [
+                              for (final comic in comics)
+                                SizedBox(
+                                  width: cardWidth,
+                                  child: _buildComicCard(comic),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ];
+                  },
+                ),
+              ),
             ),
           ),
         ],
@@ -273,23 +307,23 @@ class _StoryScreenState extends State<StoryScreen> {
                             1,
                             0,
                           ]),
-                    child: Image.asset(
-                      'assets/images/story-scene-${_chapterScene(comic.bab)}.png',
-                      height: 140,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          height: 140,
-                          width: double.infinity,
-                          color: const Color(0xFFD4EDE3),
-                          child: const Icon(
-                            Icons.auto_stories_rounded,
-                            color: _teal,
-                            size: 48,
-                          ),
-                        );
-                      },
+                    child: AspectRatio(
+                      aspectRatio: 2,
+                      child: Image.asset(
+                        'assets/images/story-scene-${_chapterScene(comic.bab)}.png',
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: const Color(0xFFD4EDE3),
+                            child: const Icon(
+                              Icons.auto_stories_rounded,
+                              color: _teal,
+                              size: 48,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
