@@ -6,6 +6,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import '../models/story_models.dart';
 import '../story_config.dart';
 import '../models/story_reward_models.dart';
+import '../models/story_challenge_models.dart';
 
 class StoryApiException implements Exception {
   final String message;
@@ -225,6 +226,75 @@ class StoryService {
         'Muat ulang halaman sebelum mencoba lagi.',
       );
     }
+  }
+
+  Future<StoryChallengeCatalog> fetchChallengeCatalog() async {
+    _requireLogin();
+
+    final body = _asMap(await _get(StoryConfig.api('challenges/')));
+
+    return StoryChallengeCatalog.fromJson(body);
+  }
+
+  Future<String> _challengePost(
+    String path,
+    Map<String, String> fields,
+    String csrfToken,
+  ) async {
+    _requireLogin();
+
+    try {
+      final body = _asMap(
+        await request
+            .post(StoryConfig.api(path), {
+              ...fields,
+              'csrfmiddlewaretoken': csrfToken,
+            })
+            .timeout(const Duration(seconds: 15)),
+      );
+
+      if (body['ok'] != true) {
+        throw StoryApiException(
+          body['message']?.toString() ??
+              body['detail']?.toString() ??
+              'Tantangan gagal diproses.',
+        );
+      }
+
+      return body['message']?.toString() ?? 'Tantangan berhasil diproses.';
+    } on StoryApiException {
+      rethrow;
+    } catch (_) {
+      throw const StoryApiException(
+        'Request tantangan gagal. '
+        'Muat ulang halaman sebelum mencoba lagi.',
+      );
+    }
+  }
+
+  Future<String> createChallenge({
+    required int opponentId,
+    required String metric,
+    required int durationDays,
+    required String csrfToken,
+  }) {
+    return _challengePost('challenges/create/', {
+      'opponent': opponentId.toString(),
+      'metric': metric,
+      'duration_days': durationDays.toString(),
+    }, csrfToken);
+  }
+
+  Future<String> acceptChallenge(String id, String csrfToken) {
+    return _challengePost('challenges/$id/accept/', {}, csrfToken);
+  }
+
+  Future<String> cancelChallenge(String id, String csrfToken) {
+    return _challengePost('challenges/$id/cancel/', {}, csrfToken);
+  }
+
+  Future<String> refreshChallenge(String id, String csrfToken) {
+    return _challengePost('challenges/$id/refresh/', {}, csrfToken);
   }
 
   Future<List<StoryDuel>> fetchDuels() async {
