@@ -4,14 +4,22 @@ import 'package:provider/provider.dart';
 
 import '../models/social_models.dart';
 import '../services/social_service.dart';
-import '../widgets/social_widgets.dart';
+import '../widgets/login_prompt.dart';
+import '../widgets/social_theme.dart';
 
-/// Tab "Peringkat": leaderboard CO2 dengan pilihan lingkup Teman / Kampus / Nasional.
+/// Tab "Peringkat": leaderboard CO2 sepanjang waktu dengan lingkup Teman / Kampus / Nasional.
 ///
+/// Tampilan dan teksnya mengikuti halaman Peringkat di web (social/leaderboard.html).
 /// Alur: pilih lingkup (event) -> _load() memanggil API secara asinkron -> FutureBuilder
 /// menampilkan loading / error / daftar peringkat dari JSON.
 class LeaderboardTab extends StatefulWidget {
-  const LeaderboardTab({super.key});
+  /// Pindah ke tab lain di halaman Social (1 = Campus War, 2 = Teman).
+  final ValueChanged<int> onOpenTab;
+
+  /// Service API; null = dibuat dari CookieRequest aplikasi (diisi versi palsu saat widget test).
+  final SocialService? service;
+
+  const LeaderboardTab({super.key, required this.onOpenTab, this.service});
 
   @override
   State<LeaderboardTab> createState() => _LeaderboardTabState();
@@ -28,11 +36,11 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
   void initState() {
     super.initState();
     // context.read -> ambil CookieRequest yang dibagikan lewat Provider di main.dart.
-    _service = SocialService(context.read<CookieRequest>());
+    _service = widget.service ?? SocialService.fromRequest(context.read<CookieRequest>());
     _future = _service.fetchLeaderboard(_tab);
   }
 
-  /// Muat ulang data; dipanggil saat ganti lingkup atau tarik-untuk-refresh.
+  /// Muat ulang data; dipanggil saat ganti lingkup, setelah login, atau tarik-untuk-refresh.
   Future<void> _load() async {
     final future = _service.fetchLeaderboard(_tab);
     setState(() => _future = future);
@@ -43,147 +51,141 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
     }
   }
 
+  void _selectTab(String tab) {
+    if (tab == _tab) return;
+    _tab = tab; // tab langsung terlihat aktif (optimistic), datanya menyusul
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
         children: [
-          // Widget input: pilihan lingkup peringkat.
-          SegmentedButton<String>(
-            segments: [
-              for (final entry in _scopes.entries)
-                ButtonSegment(value: entry.key, label: Text(entry.value)),
-            ],
-            selected: {_tab},
-            onSelectionChanged: (selection) {
-              _tab = selection.first;
-              _load();
-            },
+          NeuCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionHead('Leaderboard sepanjang waktu', subtitle: 'rata-rata emisi per scan'),
+                FutureBuilder<LeaderboardData>(
+                  future: _future,
+                  builder: (context, snapshot) => Text(
+                    'Makin kecil emisi rata-rata per scan, makin tinggi peringkatmu. '
+                    'Minimal ${snapshot.data?.minScans ?? 3} scan untuk masuk peringkat.',
+                    style: SocialText.nunito(13, color: SocialColors.text2),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // Widget input: pilihan lingkup peringkat.
+                PillTabs(options: _scopes, selected: _tab, onChanged: _selectTab),
+                const SizedBox(height: 16),
+                FutureBuilder<LeaderboardData>(
+                  future: _future,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Padding(
+                        padding: EdgeInsets.all(36),
+                        child: Center(child: CircularProgressIndicator(color: SocialColors.teal500)),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return EmptyState(
+                        title: 'Gagal memuat peringkat',
+                        message: snapshot.error.toString(),
+                        mascot: 'sedih.png',
+                        actionLabel: 'Coba lagi',
+                        actionIcon: Icons.refresh,
+                        onAction: _load,
+                      );
+                    }
+                    return _buildRanking(snapshot.data!);
+                  },
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          FutureBuilder<LeaderboardData>(
-            future: _future,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Padding(
-                  padding: EdgeInsets.all(48),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError) {
-                return StateMessage(
-                  icon: Icons.cloud_off,
-                  title: 'Gagal memuat peringkat',
-                  message: snapshot.error.toString(),
-                  actionLabel: 'Coba lagi',
-                  onAction: _load,
-                );
-              }
-              return _LeaderboardBody(data: snapshot.data!, onSwitchToNational: () {
-                setState(() => _tab = 'national');
-                _load();
-              });
-            },
+          // Tombol pintasan seperti di bawah leaderboard web.
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              NeuButton(
+                label: 'Lihat Campus War',
+                icon: Icons.emoji_events_outlined,
+                kind: NeuButtonKind.ghost,
+                onPressed: () => widget.onOpenTab(1),
+              ),
+              NeuButton(
+                label: 'Kelola teman',
+                icon: Icons.person_add_alt_1_outlined,
+                kind: NeuButtonKind.ghost,
+                onPressed: () => widget.onOpenTab(2),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
-}
 
-class _LeaderboardBody extends StatelessWidget {
-  final LeaderboardData data;
-  final VoidCallback onSwitchToNational;
-
-  const _LeaderboardBody({required this.data, required this.onSwitchToNational});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildRanking(LeaderboardData data) {
     // Pesan khusus kalau daftar kosong karena suatu alasan (lihat `reason` di api_views.py).
     switch (data.reason) {
       case 'login':
-        return StateMessage(
-          icon: Icons.lock_outline,
-          title: 'Masuk dulu',
-          message: 'Peringkat teman dan kampus hanya bisa dilihat setelah kamu masuk.',
-          actionLabel: 'Lihat peringkat nasional',
-          onAction: onSwitchToNational,
+        return LoginPrompt(
+          message: 'Login untuk melihat peringkat teman dan teman sekampusmu.',
+          onLoggedIn: _load,
         );
       case 'campus':
-        return const StateMessage(
-          icon: Icons.school_outlined,
+        return EmptyState(
           title: 'Kamu belum memilih kampus',
-          message: 'Pilih kampusmu di tab Campus War untuk melihat peringkat kampus.',
+          message: 'Pilih kampus dulu supaya bisa bersaing dengan teman sekampus.',
+          actionLabel: 'Pilih kampus',
+          actionIcon: Icons.apartment,
+          onAction: () => widget.onOpenTab(1),
         );
       case 'no_friends':
-        return const StateMessage(
-          icon: Icons.group_add_outlined,
-          title: 'Belum ada teman',
-          message: 'Tambahkan teman di tab Teman untuk bersaing bersama.',
+        return EmptyState(
+          title: 'Belum punya teman',
+          message: 'Tambahkan teman dulu supaya bisa bersaing dengan mereka.',
+          actionLabel: 'Cari teman',
+          actionIcon: Icons.person_add_alt_1,
+          onAction: () => widget.onOpenTab(2),
         );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          elevation: 0,
-          color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              'Diurutkan dari rata-rata gram CO₂ per scan paling kecil. '
-              'Minimal ${data.minScans} scan untuk masuk peringkat.'
-              '${data.scansNeeded > 0 && data.myScans > 0 ? '\nKamu butuh ${data.scansNeeded} scan lagi.' : ''}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
+        if (_service.loggedIn && data.scansNeeded > 0)
+          MessageBanner('Kamu baru punya ${data.myScans} scan. '
+              'Butuh ${data.scansNeeded} scan lagi untuk masuk peringkat.'),
         if (data.results.isEmpty)
-          const StateMessage(
-            icon: Icons.emoji_events_outlined,
-            title: 'Belum ada peringkat',
-            message: 'Belum ada pengguna dengan scan yang cukup.',
+          EmptyState(
+            title: 'Belum ada yang masuk peringkat',
+            message: 'Peringkat muncul setelah ada yang punya minimal ${data.minScans} scan. '
+                'Yuk mulai scan makananmu!',
+            mascot: 'memindai.png',
           ),
         for (final entry in data.results) ...[
           if (entry.gap)
-            const Center(child: Text('⋯', style: TextStyle(fontSize: 20, color: Colors.grey))),
-          _RankTile(entry: entry),
+            Center(child: Text('⋯', style: SocialText.nunito(20, weight: FontWeight.w800, color: SocialColors.text2))),
+          RankRow(
+            highlight: entry.isMe,
+            leading: [PosBadge(entry.pos), InitialAvatar(entry.username)],
+            title: entry.isMe ? '${entry.username} (kamu)' : entry.username,
+            subtitle: '${entry.campus ?? 'Belum pilih kampus'} · ${entry.scans} scan',
+            trailing: ValueLabel(
+              '${entry.avgCo2}',
+              'g CO₂/scan',
+              note: 'total ${entry.totalKg} kg',
+              color: SocialColors.status(SocialColors.statusOf(entry.avgCo2)),
+            ),
+          ),
         ],
       ],
-    );
-  }
-}
-
-class _RankTile extends StatelessWidget {
-  final LeaderboardEntry entry;
-
-  const _RankTile({required this.entry});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
-      // Baris milik user yang login diberi warna latar berbeda.
-      color: entry.isMe ? scheme.primaryContainer : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300),
-      ),
-      child: ListTile(
-        leading: RankBadge(pos: entry.pos),
-        title: Text(entry.isMe ? '${entry.username} (kamu)' : entry.username,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(
-          '${entry.campus ?? 'Belum pilih kampus'} • ${entry.scans} scan • ${entry.totalKg} kg CO₂',
-        ),
-        trailing: Co2Chip(grams: entry.avgCo2),
-      ),
     );
   }
 }
