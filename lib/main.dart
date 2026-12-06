@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:suapin_mobile/modules/gamification/dashboard.dart';
+import 'package:suapin_mobile/modules/gamification/pages/dashboard.dart';
 import 'modules/authentication/profile_screen.dart';
 import 'modules/scanner/scanner_screen.dart';
 import 'modules/social/social_screen.dart';
