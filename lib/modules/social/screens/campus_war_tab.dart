@@ -62,7 +62,11 @@ class _CampusWarTabState extends State<CampusWarTab> {
 
   Future<void> _load() async {
     final future = _fetch();
-    setState(() => _future = future);
+    // Pakai blok { } (bukan =>) supaya closure setState tidak mengembalikan Future,
+    // karena Flutter melarang setState menerima fungsi yang mengembalikan Future.
+    setState(() {
+      _future = future;
+    });
     try {
       await future;
     } catch (_) {}
