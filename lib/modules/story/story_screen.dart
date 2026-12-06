@@ -7,6 +7,7 @@ import 'services/story_service.dart';
 import 'story_challenges_screen.dart';
 import 'story_detail_screen.dart';
 import 'widgets/story_async_view.dart';
+import 'story_rewards_screen.dart';
 
 class StoryScreen extends StatefulWidget {
   const StoryScreen({super.key});
@@ -38,6 +39,12 @@ class _StoryScreenState extends State<StoryScreen> {
 
       return matchesQuery && matchesStatus;
     }).toList();
+  }
+
+  void _openRewards() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const StoryRewardsScreen()));
   }
 
   void _openChallenges() {
@@ -80,21 +87,22 @@ class _StoryScreenState extends State<StoryScreen> {
                   style: TextStyle(fontSize: 14, color: Color(0xFF52645C)),
                 ),
                 const SizedBox(height: 16),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _teal),
-                        onPressed: () {},
-                        child: const Text('Story'),
-                      ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: _teal),
+                      onPressed: () {},
+                      child: const Text('Story'),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _openChallenges,
-                        child: const Text('Tantangan 1v1'),
-                      ),
+                    OutlinedButton(
+                      onPressed: _openRewards,
+                      child: const Text('Milestone Rewards'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _openChallenges,
+                      child: const Text('Tantangan 1v1'),
                     ),
                   ],
                 ),
