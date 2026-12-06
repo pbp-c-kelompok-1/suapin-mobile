@@ -63,12 +63,13 @@ Setiap anggota kelompok bertanggung jawab mengembangkan modul masing-masing seca
   - Sistem akumulasi XP dan kenaikan tier level pengguna.
   - Galeri koleksi lencana (*badges*) ramah lingkungan yang berhasil diraih.
 
-### 4. Leaderboard, Teman & Campus War (`social`)
+### 4. Leaderboard, Teman, Campus War & Community (`social`)
 - **Penanggung Jawab (PIC):** Muhammad Iqbal
 - **Cakupan Fitur:**
   - Papan peringkat emisi terendah (*Leaderboard*) dengan filter lingkup: lingkaran pertemanan, kampus, dan nasional.
-  - Ajang kompetisi jejak karbon antarkampus (*Campus War*).
-  - Manajemen pertemanan (menemukan sesama pengguna, mengirim, serta menerima permintaan pertemanan).
+  - Ajang kompetisi jejak karbon antarkampus (*Campus War*) beserta pemilihan kampus pengguna.
+  - Manajemen pertemanan (mencari username, mengirim, menerima, menolak, membatalkan permintaan, dan menghapus teman).
+  - Peta *Community* kantin kampus (OpenStreetMap): filter waktu & fakultas, galeri foto makanan per kantin, deteksi kantin terdekat lewat GPS, serta membagikan foto makanan dari log scan (kamera/galeri) dan menghapus foto milik sendiri.
 
 ### 5. Tantangan Harian & Laporan Mingguan (`challenge`)
 - **Penanggung Jawab (PIC):** Annisa Saskya Aulia
@@ -160,6 +161,15 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 | | `/social/api/friends/` | `GET` | Mengambil daftar teman dan pencarian akun |
 | | `/social/api/friends/request/` | `POST` | Mengirim permintaan pertemanan baru |
 | | `/social/api/friends/<pk>/respond/` | `POST` | Menerima atau menolak permintaan pertemanan |
+| | `/social/api/friends/<pk>/delete/` | `POST` | Membatalkan permintaan atau menghapus teman |
+| | `/social/api/universities/` | `GET` | Mengambil daftar kampus untuk Campus War |
+| | `/social/api/campus/` | `POST` | Memilih / mengganti kampus pengguna |
+| | `/social/api/community/canteens/` | `GET` | Mengambil pin kantin di peta (filter `range` & `faculty`) |
+| | `/social/api/community/canteens/<pk>/posts/` | `GET` | Mengambil galeri foto makanan satu kantin (per halaman) |
+| | `/social/api/community/nearest/` | `POST` | Mencari kantin terdekat dari koordinat GPS |
+| | `/social/api/community/my-logs/` | `GET` | Mengambil log scan 7 hari terakhir yang bisa dibagikan |
+| | `/social/api/community/share/` | `POST` | Membagikan foto makanan (base64) ke Community |
+| | `/social/api/community/posts/<pk>/delete/` | `POST` | Menghapus foto Community milik sendiri |
 | **Challenge** | `/challenge/api/daily/` | `GET` | Mengambil daftar misi harian (Daily Quests) |
 | | `/challenge/claim-quest/` | `POST` | Mengklaim hadiah XP misi harian yang selesai |
 | | `/challenge/api/data/` | `GET` | Mengambil ringkasan progres dan status tantangan |
