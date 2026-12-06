@@ -166,6 +166,27 @@ class StoryService {
     });
   }
 
+  Future<StoryProgress> fetchProgress({
+    required String expectedUsername,
+  }) async {
+    _requireLogin();
+
+    final body = _asMap(
+      await _get('${StoryConfig.baseUrl}/api/user/game_profile/'),
+    );
+
+    final progress = StoryProgress.fromJson(body);
+
+    if (progress.username != expectedUsername) {
+      throw const StoryApiException(
+        'Identitas pengguna tidak sesuai dengan sesi login.',
+        needsLogin: true,
+      );
+    }
+
+    return progress;
+  }
+
   Future<List<StoryDuel>> fetchDuels() async {
     _requireLogin();
 
