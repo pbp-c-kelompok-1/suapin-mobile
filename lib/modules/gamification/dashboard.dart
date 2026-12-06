@@ -2,6 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
+import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
+import 'package:suapin_mobile/core/config/api_config.dart';
+import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
+import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -15,10 +20,11 @@ class _DashboardPageState extends State<DashboardPage> {
   static const Color _darkGreen = Color(0xFF15803D);
 
   bool _loading = true;
-  Map<String, dynamic>? _profile;
-  List<dynamic> _badges = [];
+  GameProfile? _profile;
+  List<BadgeInfo> _badges = [];
 
-  String get _baseUrl => kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
+  String get _baseUrl =>
+      kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
 
   @override
   void initState() {
@@ -28,74 +34,115 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _fetchData() async {
     final request = context.read<CookieRequest>();
-    setState(() {
-      _loading = true;
-    });
-
+    setState(() => _loading = true);
     try {
-      final res = await request.get('$_baseUrl/api/dashboard/');
-      if (res is Map<String, dynamic> && res.containsKey('profile')) {
-        setState(() {
-          _profile = res['profile'] as Map<String, dynamic>?;
-          _badges = (res['badges'] as List<dynamic>?) ?? [];
-          _loading = false;
-        });
-        return;
+      final pRes = await request.get(
+        ApiConfig.endpoint('/gamification/api/user/game_profile/'),
+      );
+
+      final bRes = await request.get(
+        ApiConfig.endpoint('/gamification/api/user/badges/'),
+      );
+
+      if (pRes is! Map<String, dynamic> || pRes.containsKey('detail')) {
+        throw const FormatException('not logged in');
       }
-    } catch (_) {}
 
-    try {
-      final pRes = await request.get('$_baseUrl/api/user/game_profile/');
-      final bRes = await request.get('$_baseUrl/api/badges/');
+      final b = bRes as Map<String, dynamic>;
+      final badges = [
+        for (final x in b['unlocked'] as List)
+          BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
+        for (final x in b['locked'] as List)
+          BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: false),
+      ];
+
+      if (!mounted) return;
       setState(() {
-        _profile = pRes is Map<String, dynamic> ? pRes : null;
-        _badges = bRes is List ? bRes : [];
+        _profile = GameProfile.fromJson(pRes);
+        _badges = badges;
         _loading = false;
       });
-    } catch (_) {
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _profile = {
-          'username': 'Pejuang Hijau',
-          'level': 3,
-          'total_xp': 340,
-          'current_streak': 3,
-          'record_streak': 7,
-          'streak_freezes': 1,
-          'tier_name': 'Penjelajah Pangan',
-          'xp_percentage': 40,
-          'xp_current': 40,
-          'xp_needed': 100,
-          'badges_count': 3,
-        };
-        _badges = [
-          {'name': 'Scan Pertama', 'description': 'Melakukan scan makanan pertama kali', 'icon': 'camera_alt', 'unlocked': true},
-          {'name': 'Hemat Karbon', 'description': 'Makan di bawah 1kg CO2 dalam sehari', 'icon': 'eco', 'unlocked': true},
-          {'name': 'Streak 3 Hari', 'description': 'Mencatat makanan 3 hari berturut-turut', 'icon': 'local_fire_department', 'unlocked': true},
-          {'name': 'Kolektor Sayur', 'description': 'Mencatat 5 porsi sayuran lokal', 'icon': 'spa', 'unlocked': false},
-          {'name': 'Pejuang Kampus', 'description': 'Bantu kampusmu masuk peringkat teratas', 'icon': 'school', 'unlocked': false},
-        ];
+        _profile = _fallbackProfile;
+        _badges = _fallbackBadges;
         _loading = false;
       });
     }
   }
 
+  static final GameProfile _fallbackProfile = GameProfile.fromJson({
+    'id': 0,
+    'user_id': 0,
+    'username': 'Pejuang Hijau',
+    'scanned_today': false,
+    'level': {
+      'current': 3,
+      'tier': 'Penjelajah Pangan',
+      'total_xp': 340,
+      'is_max': false,
+      'next_tier': null,
+      'xp_progress': {'current': 40, 'needed': 100, 'percent': 40},
+      'xp_to_next': 60,
+    },
+    'streak': {
+      'current': 3,
+      'effective': 3,
+      'record': 7,
+      'next_goal': 7,
+      'freezes': 1,
+      'freezes_claimed': 0,
+      'freezes_claims_remaining': 2,
+      'can_claim_freeze': true,
+    },
+  });
+
+  static const List<BadgeInfo> _fallbackBadges = [
+    BadgeInfo(
+      name: 'Scan Pertama',
+      description: 'Melakukan scan makanan pertama kali',
+      unlocked: true,
+    ),
+    BadgeInfo(
+      name: 'Hemat Karbon',
+      description: 'Makan di bawah 1kg CO2 dalam sehari',
+      unlocked: true,
+    ),
+    BadgeInfo(
+      name: 'Streak 3 Hari',
+      description: 'Mencatat makanan 3 hari berturut-turut',
+      unlocked: true,
+    ),
+    BadgeInfo(
+      name: 'Kolektor Sayur',
+      description: 'Mencatat 5 porsi sayuran lokal',
+      unlocked: false,
+    ),
+    BadgeInfo(
+      name: 'Pejuang Kampus',
+      description: 'Bantu kampusmu masuk peringkat teratas',
+      unlocked: false,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gamifikasi & Level', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Gamifikasi & Level',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _fetchData,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
         ],
       ),
       backgroundColor: const Color(0xFFF8FAFC),
-      body: _loading
+      body: _loading || _profile == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _fetchData,
@@ -105,13 +152,16 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildProfileCard(),
+                    _buildProfileCard(_profile!),
                     const SizedBox(height: 16),
-                    _buildStreakStats(),
+                    _buildStreakStats(_profile!),
                     const SizedBox(height: 24),
                     Text(
-                      'Koleksi Lencana (${_badges.where((b) => b['unlocked'] == true).length}/${_badges.length})',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      'Koleksi Lencana (${_badges.where((b) => b.unlocked).length}/${_badges.length})',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _buildBadgesGrid(),
@@ -122,14 +172,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildProfileCard() {
-    final p = _profile ?? {};
-    final level = p['level'] ?? 1;
-    final totalXp = p['total_xp'] ?? 0;
-    final tier = p['tier_name'] ?? 'Pemula Sadar';
-    final xpPercent = (p['xp_percentage'] as num?)?.toDouble() ?? 0.0;
-    final xpCurrent = p['xp_current'] ?? 0;
-    final xpNeeded = p['xp_needed'] ?? 100;
+  Widget _buildProfileCard(GameProfile p) {
+    final level = p.level.current;
+    final totalXp = p.level.totalXP;
+    final tier = p.level.tier;
+    final xpPercent = p.level.xpProgress.percent.toDouble();
+    final xpCurrent = p.level.xpProgress.current;
+    final xpNeeded = p.level.xpProgress.needed;
 
     return Container(
       width: double.infinity,
@@ -154,11 +203,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                child: const Icon(Icons.military_tech, color: Colors.amberAccent, size: 36),
-              ),
+              LevelOrb(number: level),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -166,12 +211,19 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     Text(
                       'Level $level · $tier',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$totalXp Total XP Terkumpul',
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -182,30 +234,34 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Progress Level $level', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-              Text('$xpCurrent / $xpNeeded XP', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(
+                'Progress Level $level',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              Text(
+                '$xpCurrent / $xpNeeded XP',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: (xpPercent / 100).clamp(0.0, 1.0),
-              minHeight: 10,
-              backgroundColor: Colors.white.withValues(alpha: 0.25),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent),
-            ),
+          ProgressBar(
+            percentage: xpPercent / 100,
+            duration: Duration(seconds: 8),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStreakStats() {
-    final p = _profile ?? {};
-    final currentStreak = p['current_streak'] ?? 0;
-    final recordStreak = p['record_streak'] ?? 0;
-    final freezes = p['streak_freezes'] ?? 0;
+  Widget _buildStreakStats(GameProfile p) {
+    final currentStreak = p.streak.effective;
+    final recordStreak = p.streak.record;
+    final freezes = p.streak.freezes;
 
     return Row(
       children: [
@@ -239,7 +295,12 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _statCard({required IconData icon, required Color color, required String label, required String value}) {
+  Widget _statCard({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required String value,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
@@ -251,9 +312,16 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 6),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 11), textAlign: TextAlign.center),
+          Text(
+            label,
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -264,7 +332,10 @@ class _DashboardPageState extends State<DashboardPage> {
       return Container(
         padding: const EdgeInsets.all(24),
         alignment: Alignment.center,
-        child: Text('Belum ada lencana.', style: TextStyle(color: Colors.grey.shade600)),
+        child: Text(
+          'Belum ada lencana.',
+          style: TextStyle(color: Colors.grey.shade600),
+        ),
       );
     }
 
@@ -279,10 +350,8 @@ class _DashboardPageState extends State<DashboardPage> {
         childAspectRatio: 0.95,
       ),
       itemBuilder: (context, index) {
-        final b = _badges[index] as Map<String, dynamic>;
-        final bool unlocked = b['unlocked'] == true;
-        final name = b['name'] ?? 'Lencana';
-        final desc = b['description'] ?? '';
+        final b = _badges[index];
+        final bool unlocked = b.unlocked;
 
         return Container(
           padding: const EdgeInsets.all(12),
@@ -290,7 +359,9 @@ class _DashboardPageState extends State<DashboardPage> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: unlocked ? _green.withValues(alpha: 0.5) : Colors.grey.shade200,
+              color: unlocked
+                  ? _green.withValues(alpha: 0.5)
+                  : Colors.grey.shade200,
               width: unlocked ? 1.5 : 1,
             ),
           ),
@@ -299,7 +370,9 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: unlocked ? _green.withValues(alpha: 0.12) : Colors.grey.shade100,
+                backgroundColor: unlocked
+                    ? _green.withValues(alpha: 0.12)
+                    : Colors.grey.shade100,
                 child: Icon(
                   unlocked ? Icons.verified : Icons.lock_outline,
                   color: unlocked ? _green : Colors.grey.shade400,
@@ -308,7 +381,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                name,
+                b.name,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
@@ -320,7 +393,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                desc,
+                b.description,
                 style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                 textAlign: TextAlign.center,
                 maxLines: 2,

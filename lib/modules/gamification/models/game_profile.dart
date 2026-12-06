@@ -1,5 +1,6 @@
 import 'package:suapin_mobile/modules/gamification/models/level_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/streak_info.dart';
+import 'package:suapin_mobile/modules/gamification/services/parser.dart';
 
 class GameProfile {
   final int id;
@@ -24,12 +25,13 @@ class GameProfile {
 
   factory GameProfile.fromJson(Map<String, dynamic> json) {
     return GameProfile(
-      id: json['id'],
-      userID: json['user_id'],
-      username: json['username'],
-      level: LevelInfo.fromJson(json['level']),
-      streak: StreakInfo.fromJson(json['streak']),
-      scannedToday: json['scanned_today'],
+      id: Parser.toInt(json['id']) ?? 0,
+      userID: Parser.toInt(json['user_id']) ?? 0,
+      username: Parser.toStr(json['username']) ?? 'Pejuang Hijau',
+      level: LevelInfo.fromJson(json['level'] as Map<String, dynamic>),
+      streak: StreakInfo.fromJson(json['streak'] as Map<String, dynamic>),
+      lastActivityDate: Parser.toDate(json['last_activity_date']),
+      scannedToday: Parser.toBool(json['scanned_today']) ?? false,
     );
   }
 }
