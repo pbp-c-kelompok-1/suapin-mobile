@@ -1,20 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../core/config/api_config.dart';
 
-/// Alamat server Django (web service) yang dipakai modul Social.
-///
-/// - Flutter di Chrome (`flutter run -d chrome`)  -> http://localhost:8000
-/// - Emulator Android (`flutter run`)             -> http://10.0.2.2:8000
-///   (10.0.2.2 adalah alamat laptop dilihat dari dalam emulator)
-/// - Mau langsung ke server PWS? Jalankan dengan:
-///   flutter run --dart-define=SUAPIN_API=https://syahid-arkan-suapin.pws.cs.ui.ac.id
+/// Alamat API modul Social. Alamat server mengikuti konfigurasi bersama aplikasi
+/// (lib/core/config/api_config.dart), jadi modul Social selalu memanggil server yang sama
+/// dengan modul lain (lokal saat pengembangan, PWS di APK rilis).
 class SocialConfig {
-  static const String _override = String.fromEnvironment('SUAPIN_API');
-
-  static String get baseUrl {
-    if (_override.isNotEmpty) return _override;
-    return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
-  }
+  /// Alamat server (dipakai juga oleh modul lain, jadi tetap disediakan di sini).
+  static String get baseUrl => ApiConfig.baseUrl;
 
   /// Semua endpoint modul Social diawali /social/api/ (lihat social/urls.py di repo web).
-  static String api(String path) => '$baseUrl/social/api/$path';
+  static String api(String path) => ApiConfig.endpoint('/social/api/$path');
 }
