@@ -43,7 +43,11 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
   /// Muat ulang data; dipanggil saat ganti lingkup, setelah login, atau tarik-untuk-refresh.
   Future<void> _load() async {
     final future = _service.fetchLeaderboard(_tab);
-    setState(() => _future = future);
+    // Pakai blok { } (bukan =>) supaya closure setState tidak mengembalikan Future,
+    // karena Flutter melarang setState menerima fungsi yang mengembalikan Future.
+    setState(() {
+      _future = future;
+    });
     try {
       await future;
     } catch (_) {
