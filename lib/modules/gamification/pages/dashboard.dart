@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
+import 'package:suapin_mobile/modules/gamification/pages/level_page.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
@@ -152,7 +153,13 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildProfileCard(_profile!),
+                    GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LevelPage()),
+                      ),
+                      child: _buildProfileCard(_profile!),
+                    ),
                     const SizedBox(height: 16),
                     _buildStreakStats(_profile!),
                     const SizedBox(height: 24),
