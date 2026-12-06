@@ -5,6 +5,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../models/story_models.dart';
 import '../story_config.dart';
+import '../models/story_reward_models.dart';
 
 class StoryApiException implements Exception {
   final String message;
@@ -185,6 +186,45 @@ class StoryService {
     }
 
     return progress;
+  }
+
+  Future<StoryRewardCatalog> fetchRewards() async {
+    _requireLogin();
+
+    final body = _asMap(await _get(StoryConfig.api('rewards/')));
+
+    return StoryRewardCatalog.fromJson(body);
+  }
+
+  Future<String> claimReward(int rewardId, String csrfToken) async {
+    _requireLogin();
+
+    try {
+      final body = _asMap(
+        await request
+            .post(StoryConfig.api('rewards/$rewardId/claim/'), {
+              'csrfmiddlewaretoken': csrfToken,
+            })
+            .timeout(const Duration(seconds: 15)),
+      );
+
+      if (body['ok'] != true) {
+        throw StoryApiException(
+          body['message']?.toString() ??
+              body['detail']?.toString() ??
+              'Reward gagal diklaim.',
+        );
+      }
+
+      return body['message']?.toString() ?? 'Reward berhasil diproses.';
+    } on StoryApiException {
+      rethrow;
+    } catch (_) {
+      throw const StoryApiException(
+        'Gagal mengklaim reward. '
+        'Muat ulang halaman sebelum mencoba lagi.',
+      );
+    }
   }
 
   Future<List<StoryDuel>> fetchDuels() async {
