@@ -37,6 +37,8 @@ dependencies:
   provider: ^6.1.5+1
   pbp_django_auth: ^0.4.0
   http: ^1.2.0
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
   # Modul social (Community): peta OpenStreetMap, koordinat, GPS, dan ambil foto.
   flutter_map: ^8.2.0
   latlong2: ^0.9.1
@@ -63,6 +65,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/avatars/
 
   # Font yang sama dengan situs web Suap.in (Google Fonts, lisensi OFL: assets/fonts/OFL.txt).
   # Dipakai modul Social supaya tampilan mobile konsisten dengan web.
