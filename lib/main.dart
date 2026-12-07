@@ -65,16 +65,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       MissionPage(onOpenTab: _openTab),
       const StoryScreen(),
       const ProfileScreen(),
-      const DashboardPage(),
-
-      Navigator(
-        key: _gamificationNavigatorKey,
-        onGenerateRoute: (settings) {
-            return MaterialPageRoute(
-            builder: (_) => const DashboardPage(),
-          );
-        },
-      ),
+      DashboardPage(onOpenTab: _openTab),
     ];
 
     return Scaffold(
@@ -245,7 +236,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           NavigationDestination(
             icon: Icon(Icons.military_tech_outlined),
             selectedIcon: Icon(Icons.military_tech),
-            label: 'Profil',
+            label: 'Streak & Level',
           ),
         ],
       ),
