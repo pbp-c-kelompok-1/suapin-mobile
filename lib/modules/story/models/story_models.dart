@@ -193,3 +193,45 @@ class StoryDuel {
     );
   }
 }
+
+class StoryProgress {
+  final String username;
+  final int level;
+  final String tierName;
+  final int totalXp;
+  final int xpCurrent;
+  final int xpNeeded;
+  final double xpPercentage;
+
+  const StoryProgress({
+    required this.username,
+    required this.level,
+    required this.tierName,
+    required this.totalXp,
+    required this.xpCurrent,
+    required this.xpNeeded,
+    required this.xpPercentage,
+  });
+
+  factory StoryProgress.fromJson(Map<String, dynamic> json) {
+    return StoryProgress(
+      username: json['username'] as String,
+      level: json['level'] as int,
+      tierName: json['tier_name'] as String,
+      totalXp: json['total_xp'] as int,
+      xpCurrent: json['xp_current'] as int,
+      xpNeeded: json['xp_needed'] as int,
+      xpPercentage: (json['xp_percentage'] as num).toDouble(),
+    );
+  }
+
+  double get progress {
+    return (xpPercentage / 100).clamp(0.0, 1.0).toDouble();
+  }
+
+  int get remainingXp {
+    return (xpNeeded - xpCurrent).clamp(0, xpNeeded).toInt();
+  }
+
+  bool get isMaxLevel => xpNeeded == 0;
+}
