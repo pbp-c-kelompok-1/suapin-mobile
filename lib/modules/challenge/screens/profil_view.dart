@@ -60,6 +60,7 @@ class _ProfilViewState extends State<ProfilView> {
 
   Future<void> _save() async {
     if (avLocked(_pending, d.game.level)) return;
+    final avatarChanged = _pending != d.user.avatar;
     setState(() => _saving = true);
     final name = _name.text.trim().isEmpty ? d.user.name : _name.text.trim();
     final r = await widget.c.saveProfile(avatar: _pending, name: name, bio: _bio.text.trim());
@@ -68,6 +69,7 @@ class _ProfilViewState extends State<ProfilView> {
       _saving = false;
       if (r.ok) _editing = false;
     });
+    if (r.ok && avatarChanged) chConfetti(context, n: 50);
     chToast(context, r.ok ? 'Profil disimpan' : (r.message.isEmpty ? 'Gagal menyimpan profil.' : r.message),
         icon: r.ok ? 'check' : 'alert');
   }
@@ -253,7 +255,7 @@ class _ProfilViewState extends State<ProfilView> {
     Widget? lockBar;
     if (_tab == 'sp') {
       final got = [for (var i = 0; i < kSpecials.length; i++) if (!avLocked(100 + i, lv)) i].length;
-      lockBar = _lockBar(t, 'star', 'Makanan & minuman khas Indonesia. Terbuka bertahap, kamu sudah punya $got dari ${kSpecials.length}.');
+      lockBar = _lockBar(t, 'star', 'Makanan & minuman khas Indonesia. Terbuka bertahap, kamu sudah punya $got dari ${kSpecials.length}.', sp: true);
     } else if (_tab != 'all' && lv < kSpecies[int.parse(_tab)].lv) {
       final sp = kSpecies[int.parse(_tab)];
       lockBar = _lockBar(t, 'lock', '${sp.n} terbuka di level ${sp.lv}. Kamu sekarang Lv $lv, tinggal ${sp.lv - lv} level lagi.');
@@ -266,12 +268,20 @@ class _ProfilViewState extends State<ProfilView> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SecHead('Pilih avatarmu', trailing: '$unlocked/$kAvatarTotal terbuka'),
           SizedBox(
-            height: 48,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              _spTab(t, 'all', 'Semua', null, lv),
-              for (var i = 0; i < kSpecies.length; i++) _spTab(t, '$i', kSpecies[i].n, i * 10, lv, locked: lv < kSpecies[i].lv),
-              _spTab(t, 'sp', 'Spesial', 100, lv),
-            ]),
+            height: 64,
+            child: ChHScroll(
+              builder: (context, ctrl) => ListView(
+                controller: ctrl,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: 12),
+                children: [
+                  _spTab(t, 'all', 'Semua', null, lv),
+                  for (var i = 0; i < kSpecies.length; i++)
+                    _spTab(t, '$i', kSpecies[i].n, i * 10, lv, locked: lv < kSpecies[i].lv),
+                  _spTab(t, 'sp', 'Spesial', 100, lv, special: true),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Align(
@@ -293,23 +303,35 @@ class _ProfilViewState extends State<ProfilView> {
     );
   }
 
-  Widget _lockBar(ChT t, String icon, String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(16)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ChIcon(icon, size: 18, color: icon == 'lock' ? t.text2 : ChC.warn),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: nunito(13.2, t.text2, w: FontWeight.w700, height: 1.4))),
-        ]),
-      );
+  Widget _lockBar(ChT t, String icon, String text, {bool sp = false}) {
+    final bg = sp ? (t.isDark ? ChC.warn.withValues(alpha: 0.18) : const Color(0xFFFFF3CF)) : t.bg;
+    final fg = sp ? (t.isDark ? ChC.warn : const Color(0xFF8A5A00)) : t.text2;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ChIcon(icon, size: 18, color: sp ? fg : (icon == 'lock' ? t.text2 : ChC.warn)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: nunito(13.2, fg, w: FontWeight.w700, height: 1.4))),
+      ]),
+    );
+  }
 
-  Widget _spTab(ChT t, String key, String label, int? avatarId, int lv, {bool locked = false}) {
+  Widget _spTab(ChT t, String key, String label, int? avatarId, int lv,
+      {bool locked = false, bool special = false}) {
     final on = _tab == key;
+    final fg = special ? (t.isDark ? ChC.warn : const Color(0xFF8A5A00)) : (on ? t.tealText : t.text2);
+    final mini = avatarId == null
+        ? null
+        : locked
+            ? Opacity(opacity: 0.5, child: _gray(ChAvatar(avatarId, size: 24)))
+            : ChAvatar(avatarId, size: 24);
     final inner = Row(mainAxisSize: MainAxisSize.min, children: [
-      if (avatarId != null) ...[ChAvatar(avatarId, size: 24), const SizedBox(width: 6)],
-      Text(label, style: fredoka(13.6, on ? t.tealText : t.text2)),
+      if (mini != null) ...[mini, const SizedBox(width: 6)],
+      Text(label, style: fredoka(13.6, fg)),
       if (locked) ...[const SizedBox(width: 6), ChIcon('lock', size: 12, color: t.text2)],
     ]);
+    final spBg = t.isDark ? ChC.warn.withValues(alpha: 0.2) : const Color(0xFFFFF3CF);
     return Padding(
       padding: const EdgeInsets.only(right: 8, top: 4, bottom: 8),
       child: GestureDetector(
@@ -319,22 +341,102 @@ class _ProfilViewState extends State<ProfilView> {
             : Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: t.surface,
+                  color: special ? spBg : t.surface,
                   borderRadius: BorderRadius.circular(99),
                   boxShadow: [
                     BoxShadow(color: t.shD, offset: const Offset(3, 3), blurRadius: 7),
                     BoxShadow(color: t.shL, offset: const Offset(-3, -3), blurRadius: 7),
                   ],
                 ),
-                child: Opacity(opacity: locked ? 0.6 : 1, child: inner),
+                child: inner,
               ),
       ),
     );
   }
 
+  /// Hitam-putih (filter: grayscale(1) di CSS).
+  Widget _gray(Widget child) => ColorFiltered(
+        colorFilter: const ColorFilter.matrix(<double>[
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0, 0, 0, 1, 0,
+        ]),
+        child: child,
+      );
+
   Widget _cell(ChT t, int i, int lv) {
     final lk = avLocked(i, lv);
     final sel = i == _pending;
+    final sp = avIsSp(i);
+    final current = i == d.user.avatar;
+
+    final lockCol = sp ? (t.isDark ? ChC.warn : const Color(0xFFB7791F)) : t.text2;
+    final avatar = Positioned.fill(
+      child: lk ? Opacity(opacity: 0.45, child: _gray(ChAvatar(i, size: 60))) : ChAvatar(i, size: 60),
+    );
+    final content = Stack(clipBehavior: Clip.none, children: [
+      avatar,
+      if (lk)
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.6,
+            child: Stack(alignment: Alignment.center, children: [
+              Opacity(opacity: 0.8, child: ChIcon('lock', size: 28, color: lockCol)),
+              Positioned(
+                bottom: 0,
+                child: Text('Lv ${avLevelReq(i)}', style: nunito(9.4, lockCol, w: FontWeight.w800)),
+              ),
+            ]),
+          ),
+        ),
+      if (sp)
+        Positioned(top: -1, left: 0, child: ChIcon('star', size: 15, color: ChC.warn, fill: ChC.warn)),
+      if (current)
+        Positioned(
+          top: -13,
+          right: -13,
+          child: Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: t.ok,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: t.okEdge, offset: const Offset(0, 2))],
+            ),
+            child: Center(child: ChIcon('check', size: 14, color: Colors.white)),
+          ),
+        ),
+    ]);
+
+    Widget cell;
+    if (sel) {
+      cell = Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: t.cta, width: 3),
+        ),
+        child: InsetBox(radius: 19, depth: 4, blur: 9, padding: const EdgeInsets.all(4), child: content),
+      );
+    } else {
+      cell = Raise(
+        depth: 5,
+        radius: 22,
+        padding: const EdgeInsets.all(7),
+        color: sp ? null : t.surface,
+        gradient: sp
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: t.isDark
+                    ? [ChC.warn.withValues(alpha: 0.22), t.surface]
+                    : const [Color(0xFFFFF3CF), Color(0xFFFFFAEB)],
+              )
+            : null,
+        child: content,
+      );
+    }
+
     return GestureDetector(
       onTap: () {
         if (!_editing) return;
@@ -344,23 +446,7 @@ class _ProfilViewState extends State<ProfilView> {
         }
         setState(() => _pending = i);
       },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: sel ? Border.all(color: t.cta, width: 3) : null,
-        ),
-        child: Raise(
-          depth: 4,
-          radius: 18,
-          padding: const EdgeInsets.all(6),
-          child: Stack(children: [
-            Positioned.fill(child: Opacity(opacity: lk ? 0.35 : 1, child: ChAvatar(i, size: 60))),
-            if (lk) Center(child: ChIcon('lock', size: 20, color: t.text2)),
-            if (avIsSp(i) && !lk)
-              Positioned(top: 0, right: 0, child: ChIcon('star', size: 12, color: ChC.warn, fill: ChC.warn)),
-          ]),
-        ),
-      ),
+      child: cell,
     );
   }
 
