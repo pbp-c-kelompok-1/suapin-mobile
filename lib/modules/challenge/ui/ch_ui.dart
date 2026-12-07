@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -505,28 +507,261 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
   }
 }
 
-/// Toast gelap kecil (.toast di web).
-void chToast(BuildContext context, String message, {String icon = 'check'}) {
-  final t = ChScope.of(context);
-  final m = ScaffoldMessenger.of(context);
-  m.hideCurrentSnackBar();
-  m.showSnackBar(
-    SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: t.text,
-      elevation: 0,
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 90),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      duration: const Duration(milliseconds: 2600),
-      content: Row(
-        children: [
-          ChIcon(icon, size: 20, color: t.bg),
-          const SizedBox(width: 10),
-          Expanded(child: Text(message, style: nunito(14, t.bg, w: FontWeight.w800))),
-        ],
+OverlayEntry? _toastEntry;
+Timer? _toastTimer;
+
+void _safeRemove(OverlayEntry? e) {
+  try {
+    e?.remove();
+  } catch (_) {/* sudah dilepas */}
+}
+
+/// Toast hijau yang meluncur dari atas layar (sama dengan .toast di web).
+void chToast(BuildContext context, String message, {String icon = 'check', int ms = 2200}) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  _toastTimer?.cancel();
+  _safeRemove(_toastEntry);
+  final entry = OverlayEntry(builder: (_) => _ToastView(message: message, icon: icon, ms: ms));
+  _toastEntry = entry;
+  overlay.insert(entry);
+  _toastTimer = Timer(Duration(milliseconds: ms + 700), () {
+    _safeRemove(entry);
+    if (_toastEntry == entry) _toastEntry = null;
+  });
+}
+
+class _ToastView extends StatefulWidget {
+  final String message, icon;
+  final int ms;
+  const _ToastView({required this.message, required this.icon, required this.ms});
+
+  @override
+  State<_ToastView> createState() => _ToastViewState();
+}
+
+class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+    _t = Timer(Duration(milliseconds: widget.ms), () {
+      if (mounted) _c.reverse();
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final alert = widget.icon == 'alert';
+    final col = alert ? ChC.danger : ChC.green500;
+    final edge = alert ? const Color(0xFFA82D2D) : ChC.green700;
+    final top = MediaQuery.of(context).padding.top + 24;
+    return Positioned(
+      top: top,
+      left: 16,
+      right: 16,
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, child) {
+            final v = Curves.easeOutBack.transform(_c.value.clamp(0.0, 1.0));
+            return Transform.translate(
+              offset: Offset(0, -(1 - v) * 120),
+              child: Opacity(opacity: _c.value.clamp(0.0, 1.0), child: child),
+            );
+          },
+          child: Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                decoration: BoxDecoration(
+                  color: col,
+                  borderRadius: BorderRadius.circular(99),
+                  boxShadow: [
+                    BoxShadow(color: edge, offset: const Offset(0, 5)),
+                    BoxShadow(color: col.withValues(alpha: 0.4), offset: const Offset(0, 14), blurRadius: 26),
+                  ],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  ChIcon(widget.icon, size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(widget.message,
+                        textAlign: TextAlign.center, style: fredoka(16, Colors.white)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
+    );
+  }
+}
+
+/// Confetti (sama dengan confetti() di fx.js): serpihan warna jatuh dari titik asal.
+void chConfetti(BuildContext context, {int n = 40, Offset? origin}) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  final size = MediaQuery.of(context).size;
+  final o = origin ?? Offset(size.width / 2, size.height / 3);
+  OverlayEntry? entry;
+  entry = OverlayEntry(
+    builder: (_) => _ConfettiView(origin: o, n: n, onDone: () => _safeRemove(entry)),
   );
+  overlay.insert(entry);
+}
+
+class _Particle {
+  final double dx, dy, rot, frac;
+  final Color color;
+  const _Particle(this.dx, this.dy, this.rot, this.frac, this.color);
+}
+
+class _ConfettiView extends StatefulWidget {
+  final Offset origin;
+  final int n;
+  final VoidCallback onDone;
+  const _ConfettiView({required this.origin, required this.n, required this.onDone});
+
+  @override
+  State<_ConfettiView> createState() => _ConfettiViewState();
+}
+
+class _ConfettiViewState extends State<_ConfettiView> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
+  late final List<_Particle> _ps;
+
+  @override
+  void initState() {
+    super.initState();
+    const cols = [
+      Color(0xFF00E676), Color(0xFF0DA69B), Color(0xFF2F80ED),
+      Color(0xFFF5A623), Color(0xFF74ACFF), Color(0xFF63D68C),
+    ];
+    final r = math.Random();
+    _ps = List.generate(widget.n, (i) {
+      final a = r.nextDouble() * math.pi * 2;
+      final d = 90 + r.nextDouble() * 190;
+      return _Particle(
+        math.cos(a) * d,
+        math.sin(a) * d + 120,
+        (r.nextDouble() * 720 - 360) * math.pi / 180,
+        (900 + r.nextDouble() * 800) / 1700,
+        cols[i % cols.length],
+      );
+    });
+    _c.forward().whenComplete(widget.onDone);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) => Stack(children: [for (final p in _ps) _piece(p)]),
+        ),
+      ),
+    );
+  }
+
+  Widget _piece(_Particle p) {
+    final t = (_c.value / p.frac).clamp(0.0, 1.0);
+    final e = const Cubic(0.2, 0.7, 0.4, 1).transform(t);
+    return Positioned(
+      left: widget.origin.dx + p.dx * e,
+      top: widget.origin.dy + p.dy * e,
+      child: Opacity(
+        opacity: 1 - t,
+        child: Transform.rotate(
+          angle: p.rot * e,
+          child: Container(
+            width: 10,
+            height: 14,
+            decoration: BoxDecoration(color: p.color, borderRadius: BorderRadius.circular(3)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnyDeviceScroll extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
+
+/// Daftar geser horizontal yang bisa digeser pakai mouse/touchpad, roda mouse,
+/// dan punya scrollbar yang bisa diseret (untuk laptop/emulator).
+class ChHScroll extends StatefulWidget {
+  final Widget Function(BuildContext context, ScrollController controller) builder;
+  const ChHScroll({super.key, required this.builder});
+
+  @override
+  State<ChHScroll> createState() => _ChHScrollState();
+}
+
+class _ChHScrollState extends State<ChHScroll> {
+  final _c = ScrollController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _onSignal(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || !_c.hasClients) return;
+    final max = _c.position.maxScrollExtent;
+    if (max <= 0) return;
+    final delta = e.scrollDelta.dx != 0 ? e.scrollDelta.dx : e.scrollDelta.dy;
+    GestureBinding.instance.pointerSignalResolver.register(e, (_) {
+      _c.jumpTo((_c.offset + delta).clamp(0.0, max).toDouble());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScrollConfiguration(
+      behavior: _AnyDeviceScroll(),
+      child: Listener(
+        onPointerSignal: _onSignal,
+        child: Scrollbar(
+          controller: _c,
+          thumbVisibility: true,
+          interactive: true,
+          thickness: 6,
+          radius: const Radius.circular(99),
+          child: widget.builder(context, _c),
+        ),
+      ),
+    );
+  }
 }
 
 /// Kartu "belum ada data" + tombol alternatif (emptyCard di empty.js).
