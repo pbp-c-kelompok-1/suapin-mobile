@@ -13,7 +13,9 @@ import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  final ValueChanged<int>? onOpenTab;
+
+  const DashboardPage({super.key, this.onOpenTab});
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -123,12 +125,6 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       child: Scaffold(
         appBar: AppBar(
-          leading: Builder(
-            builder: (context) => IconButton(
-              icon: const Icon(Icons.menu),
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
-          ),
           title: const Text(
             'Gamifikasi & Level',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -273,7 +269,14 @@ class _DashboardPageState extends State<DashboardPage> {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const StreakPage()),
+        MaterialPageRoute(
+          builder: (_) => StreakPage(
+            onOpenMissions: () {
+              Navigator.pop(context);
+              widget.onOpenTab?.call(3);
+            },
+          ),
+        ),
       ),
       child: Row(
         children: [
@@ -365,5 +368,17 @@ class _DashboardPageState extends State<DashboardPage> {
         return Medal(badge: b);
       },
     );
+  }
+
+  Widget _errorView(BuildContext context, ChT t) {
+    return ListView(padding: const EdgeInsets.all(24), children: [
+      const SizedBox(height: 40),
+      EmptyCard(
+        pose: 'bingung',
+        title: 'Belum bisa memuat data',
+        text: _c.error ?? 'Periksa koneksi dan pastikan kamu sudah masuk (login).',
+        actions: [ChunkyButton(label: 'Coba lagi', kind: ChBtnKind.ok, onPressed: _c.load)],
+      ),
+    ]);
   }
 }
