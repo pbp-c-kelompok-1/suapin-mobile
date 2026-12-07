@@ -69,8 +69,6 @@ class BadgeInfo {
         material: Parser.toMaterial(json['material']) ?? BadgeMaterial.bronze,
       );
 
-  /// [json] adalah satu item dari /gamification/api/user/badges/.
-  /// Item `unlocked` dibungkus {"badge": {...}}, item `locked` langsung berisi field badge.
   factory BadgeInfo.fromApi(
     Map<String, dynamic> json, {
     required bool unlocked,

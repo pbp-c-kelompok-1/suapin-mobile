@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
+import 'package:suapin_mobile/modules/challenge/screens/mission_page.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/modules/gamification/models/streak_info.dart';
@@ -39,6 +41,7 @@ class _StreakPageState extends State<StreakPage> {
   GameProfile? _profile;
   BadgeService? _badgeService;
   List<BadgeInfo>? _badges;
+  int? _totalBadges;
 
   @override
   void initState() {
@@ -57,15 +60,16 @@ class _StreakPageState extends State<StreakPage> {
       _badgeService = BadgeService(request);
       final badgeRes = await _badgeService!.fetchBadges();
 
-      if (res is! Map<String, dynamic> ||
-          badgeRes is! Map<String, dynamic> ||
-          res.containsKey('detail')) {
+      if (res is! Map<String, dynamic> || res.containsKey('detail')) {
         throw const FormatException('not logged in');
       }
       if (!mounted) return;
       setState(() {
         _profile = GameProfile.fromJson(res);
-        _badges = badgeRes.unlocked;
+        _badges = badgeRes.unlocked
+            .where((b) => b.criteriaType == 'streak_duration')
+            .toList();
+        _totalBadges = _badges!.length + badgeRes.locked.where((b) => b.criteriaType == 'streak_duration').length;
         _offline = false;
         _loading = false;
       });
@@ -115,44 +119,50 @@ class _StreakPageState extends State<StreakPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Streak',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        elevation: 0,
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
-        ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme
+            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
       ),
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: _loading || _profile == null
-          ? const Center(child: CircularProgressIndicator(color: _green))
-          : RefreshIndicator(
-              onRefresh: _fetchData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_offline) _buildOfflineBanner(),
-                    _buildHero(_profile!),
-                    const SizedBox(height: 16),
-                    _buildWeekCard(_profile!.streak),
-                    const SizedBox(height: 16),
-                    _buildGoalCard(_profile!.streak),
-                    const SizedBox(height: 16),
-                    _buildFreezeCard(_profile!.streak),
-                    const SizedBox(height: 16),
-                    _buildBadgesCard(),
-                  ],
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Streak',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black87,
+          elevation: 0,
+          actions: [
+            IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
+          ],
+        ),
+        backgroundColor: const Color(0xFFEAF7F1),
+        body: _loading || _profile == null
+            ? const Center(child: CircularProgressIndicator(color: _green))
+            : RefreshIndicator(
+                onRefresh: _fetchData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_offline) _buildOfflineBanner(),
+                      _buildHero(_profile!),
+                      const SizedBox(height: 16),
+                      _buildWeekCard(_profile!.streak),
+                      const SizedBox(height: 16),
+                      _buildGoalCard(_profile!.streak),
+                      const SizedBox(height: 16),
+                      _buildFreezeCard(_profile!.streak),
+                      const SizedBox(height: 16),
+                      _buildBadgesCard(),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -471,7 +481,11 @@ class _StreakPageState extends State<StreakPage> {
           Row(
             children: [
               Expanded(
-                child: ProgressBar(percentage: progress, color: Colors.amber, duration: Duration(seconds: 8)),
+                child: ProgressBar(
+                  percentage: progress,
+                  color: Colors.amber,
+                  duration: Duration(seconds: 8),
+                ),
               ),
               const SizedBox(width: 12),
               Text(
@@ -531,52 +545,27 @@ class _StreakPageState extends State<StreakPage> {
                         color: Colors.grey.shade600,
                       ),
                     ),
+                    Align(
+                      alignment: Alignment.bottomRight,
+                      child: ChunkyButton(
+                        label: 'Dapatkan dari misi',
+                        kind: ChBtnKind.cta,
+                        small: true,
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const MissionPage(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.lightbulb_outline, size: 18, color: _blue),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Tips: Selesaikan misi harian untuk membuka peti bonus dan dapatkan 1 streak freeze '
-                    '(maks. ${streak.freezeClaimsRemaining > 0 ? '${streak.freezeClaimsRemaining} klaim lagi' : 'klaim minggu ini sudah habis'} pekan ini).',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (widget.onOpenMissions != null) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _blue,
-                  side: const BorderSide(color: _blue),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onPressed: widget.onOpenMissions,
-                icon: const Icon(Icons.emoji_events_outlined, size: 18),
-                label: const Text('Dapatkan dari misi'),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -590,20 +579,42 @@ class _StreakPageState extends State<StreakPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Lencana streak', '0/0 terbuka'),
+          _sectionHeader(
+            'Lencana streak',
+            _badges != null ? '${_badges!.length}/$_totalBadges terbuka' : '0/0',
+          ),
           const SizedBox(height: 16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 28),
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 8),
             decoration: BoxDecoration(
               color: Colors.grey.shade50,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.grey.shade200),
             ),
-            child: Column(
-              children: [
-                for (final badge in _badges ?? []) Medal(badge: badge),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final int columns = constraints.maxWidth >= 500 ? 5 : 3;
+
+                final double spacing = 8;
+                final double itemWidth =
+                    (constraints.maxWidth - (spacing * (columns - 1))) /
+                    columns;
+
+                return _badges != null && _badges!.isNotEmpty ? Wrap(
+                  spacing: spacing,
+                  runSpacing: 20,
+                  alignment: WrapAlignment.start,
+                  children: [
+                    for (final badge in _badges ?? [])
+                      SizedBox(
+                        width: itemWidth,
+                        child: Medal(badge: badge),
+                      ),
+                  ],
+                )
+                : Center(child: Text('Belum ada lencana streak.'));
+              },
             ),
           ),
         ],
