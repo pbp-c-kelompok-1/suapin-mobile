@@ -61,7 +61,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       DashboardView(onOpenTab: _openTab),
       const ScannerScreen(),
       const SocialScreen(),
-      const MissionPage(),
+      MissionPage(onOpenTab: _openTab),
       const StoryScreen(),
       const ProfileScreen(),
     ];
