@@ -45,6 +45,7 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  final GlobalKey<NavigatorState> _gamificationNavigatorKey = GlobalKey<NavigatorState>();
   int _selectedIndex = 0;
 
   /// Pindah tab bottom navigation atau drawer.
@@ -64,6 +65,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       MissionPage(onOpenTab: _openTab),
       const StoryScreen(),
       const ProfileScreen(),
+      const DashboardPage(),
+
+      Navigator(
+        key: _gamificationNavigatorKey,
+        onGenerateRoute: (settings) {
+            return MaterialPageRoute(
+            builder: (_) => const DashboardPage(),
+          );
+        },
+      ),
     ];
 
     return Scaffold(
@@ -170,17 +181,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 _openTab(4);
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.military_tech, color: Colors.amber),
-              title: const Text('Gamifikasi & Level'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DashboardPage()),
-                );
-              },
-            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.person, color: Colors.grey),
@@ -191,10 +191,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 _openTab(5);
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.military_tech, color: Colors.amber),
+              title: const Text('Gamifikasi & Level'),
+              selected: _selectedIndex == 6,
+              onTap: () {
+                Navigator.pop(context);
+               _openTab(6);
+              },
+            ),
           ],
         ),
       ),
-      body: pages[_selectedIndex],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: pages,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _openTab,
@@ -228,6 +240,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
+            label: 'Profil',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.military_tech_outlined),
+            selectedIcon: Icon(Icons.military_tech),
             label: 'Profil',
           ),
         ],
@@ -350,12 +367,7 @@ class DashboardView extends StatelessWidget {
               title: 'Gamifikasi & Level',
               subtitle: 'Kumpulkan XP, naikkan level, dan raih lencana',
               color: Colors.amber.shade800,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DashboardPage()),
-                );
-              },
+              tabIndex: 6,
             ),
             _buildModuleCard(
               context,
