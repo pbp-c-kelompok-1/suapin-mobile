@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
@@ -148,40 +149,46 @@ class _LevelPageState extends State<LevelPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Level & XP',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Color(0xFFEAF7F1),
-        foregroundColor: Colors.black87,
-        elevation: 0,
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
-        ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme
+            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
       ),
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: _loading || _profile == null
-          ? const Center(child: CircularProgressIndicator(color: _green))
-          : RefreshIndicator(
-              onRefresh: _fetchData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_offline) _buildOfflineBanner(),
-                    _buildHeader(_profile!),
-                    const SizedBox(height: 24),
-                    _buildPathTitle(_profile!.level.current),
-                    const SizedBox(height: 12),
-                    _buildTierPath(_profile!.level.current),
-                  ],
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Level & XP',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black87,
+          elevation: 0,
+          actions: [
+            IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
+          ],
+        ),
+        backgroundColor: const Color(0xFFEAF7F1),
+        body: _loading || _profile == null
+            ? const Center(child: CircularProgressIndicator(color: _green))
+            : RefreshIndicator(
+                onRefresh: _fetchData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_offline) _buildOfflineBanner(),
+                      _buildHeader(_profile!),
+                      const SizedBox(height: 24),
+                      _buildPathTitle(_profile!.level.current),
+                      const SizedBox(height: 12),
+                      _buildTierPath(_profile!.level.current),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -244,16 +251,11 @@ class _LevelPageState extends State<LevelPage> {
                     const SizedBox(height: 4),
                     Text(
                       '${p.level.totalXP} Total XP Terkumpul',
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                      ),
+                      style: const TextStyle(color: Colors.grey, fontSize: 14),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      isMax
-                          ? 'Kamu sudah mencapai level tertinggi!'
-                          : '',
+                      isMax ? 'Kamu sudah mencapai level tertinggi!' : '',
                       style: const TextStyle(
                         color: Colors.teal,
                         fontSize: 13,
@@ -372,7 +374,14 @@ class _LevelPageState extends State<LevelPage> {
                       color: nodeColor,
                       width: state == _TierState.current ? 3 : 2,
                     ),
-                    boxShadow: locked ? [] : [BoxShadow(color: tier.color.withAlpha(125), blurRadius: 10)]
+                    boxShadow: locked
+                        ? []
+                        : [
+                            BoxShadow(
+                              color: tier.color.withAlpha(125),
+                              blurRadius: 10,
+                            ),
+                          ],
                   ),
                   child: Icon(
                     locked

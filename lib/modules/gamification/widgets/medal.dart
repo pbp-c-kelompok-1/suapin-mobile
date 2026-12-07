@@ -1,30 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 
-
 class Medal extends StatelessWidget {
   final double size;
   final BadgeInfo badge;
   static const Color _green = Color(0xFF16A34A);
 
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
-  const Medal({
-    super.key,
-    this.size = 80,
-    required this.badge,
-  });
+  const Medal({super.key, this.size = 80, required this.badge});
 
   String _typeLabel(String criteriaType) => switch (criteriaType) {
-        'scan_amount' => 'Scan',
-        'streak_duration' => 'Streak',
-        _ => 'Lencana',
-      };
+    'scan_amount' => 'Scan',
+    'streak_duration' => 'Streak',
+    _ => 'Lencana',
+  };
 
-  String _formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+  String _formatDate(DateTime d) =>
+      '${d.day} ${_months[d.month - 1]} ${d.year}';
 
   Color toGrayscale(Color color) {
     final luminance = color.computeLuminance();
@@ -40,17 +46,17 @@ class Medal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 92,
+      width: size + 8,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => _showBadgeDialog(badge, context),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              buildMedal(
-                badge: badge,
-                size: size,
+              Center(
+                child: buildMedal(badge: badge, size: size),
               ),
               const SizedBox(height: 10),
               Text(
@@ -71,10 +77,7 @@ class Medal extends StatelessWidget {
     );
   }
 
-  Widget buildMedal({
-    required BadgeInfo badge,
-    double size = 80
-  }) {
+  Widget buildMedal({required BadgeInfo badge, double size = 80}) {
     final Color base = badge.unlocked
         ? badge.material.baseColor
         : toGrayscale(badge.material.baseColor);
@@ -163,10 +166,7 @@ class Medal extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              buildMedal(
-                badge: badge,
-                size: 96,
-              ),
+              buildMedal(badge: badge, size: 96),
               const SizedBox(height: 16),
               Text(
                 badge.name,

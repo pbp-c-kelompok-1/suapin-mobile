@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
@@ -115,59 +116,70 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Gamifikasi & Level',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        elevation: 0,
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
-        ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme
+            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
       ),
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: _loading || _profile == null
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _fetchData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LevelPage()),
-                      ),
-                      child: _buildProfileCard(_profile!),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildStreakStats(_profile!),
-                    const SizedBox(height: 24),
-                    ListTile(
-                      title: const Text('Lencana Terbaru'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
+      child: Scaffold(
+        appBar: AppBar(
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu),
+              onPressed: () => Scaffold.of(context).openDrawer(),
+            ),
+          ),
+          title: const Text(
+            'Gamifikasi & Level',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black87,
+          elevation: 0,
+          actions: [
+            IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
+          ],
+        ),
+        backgroundColor: const Color(0xFFEAF7F1),
+        body: _loading || _profile == null
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _fetchData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GestureDetector(
+                        onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => const BadgesPage(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildBadgesGrid(),
-                  ],
+                          MaterialPageRoute(builder: (_) => const LevelPage()),
+                        ),
+                        child: _buildProfileCard(_profile!),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildStreakStats(_profile!),
+                      const SizedBox(height: 24),
+                      ListTile(
+                        title: const Text('Lencana Terbaru'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const BadgesPage(),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _buildBadgesGrid(),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -218,10 +230,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     const SizedBox(height: 4),
                     Text(
                       '$totalXp Total XP Terkumpul',
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 14,
-                      ),
+                      style: const TextStyle(color: Colors.black, fontSize: 14),
                     ),
                   ],
                 ),
@@ -261,14 +270,14 @@ class _DashboardPageState extends State<DashboardPage> {
     final recordStreak = p.streak.record;
     final freezes = p.streak.freezes;
 
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const StreakPage()),
-            ),
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const StreakPage()),
+      ),
+      child: Row(
+        children: [
+          Expanded(
             child: _statCard(
               icon: Icons.local_fire_department,
               color: Colors.orange,
@@ -276,26 +285,26 @@ class _DashboardPageState extends State<DashboardPage> {
               value: '$currentStreak Hari',
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _statCard(
-            icon: Icons.emoji_events,
-            color: Colors.amber.shade700,
-            label: 'Rekor Streak',
-            value: '$recordStreak Hari',
+          const SizedBox(width: 12),
+          Expanded(
+            child: _statCard(
+              icon: Icons.emoji_events,
+              color: Colors.amber.shade700,
+              label: 'Rekor Streak',
+              value: '$recordStreak Hari',
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _statCard(
-            icon: Icons.ac_unit,
-            color: Colors.cyan,
-            label: 'Pembeku',
-            value: '$freezes Tersedia',
+          const SizedBox(width: 12),
+          Expanded(
+            child: _statCard(
+              icon: Icons.ac_unit,
+              color: Colors.cyan,
+              label: 'Pembeku',
+              value: '$freezes Tersedia',
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -349,33 +358,11 @@ class _DashboardPageState extends State<DashboardPage> {
       itemCount: _badges.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3, // 3 items per row
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        childAspectRatio: 0.72, // Taller cards
+        mainAxisSpacing: 8, // Taller cards
       ),
       itemBuilder: (context, index) {
         final b = _badges[index];
-        final bool unlocked = b.unlocked;
-
-        return Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: unlocked
-                  ? _green.withValues(alpha: 0.5)
-                  : Colors.grey.shade200,
-              width: unlocked ? 1.5 : 1,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Medal(badge: b)
-            ],
-          ),
-        );
+        return Medal(badge: b);
       },
     );
   }
