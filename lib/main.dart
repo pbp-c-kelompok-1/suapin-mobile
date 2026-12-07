@@ -145,7 +145,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.leaderboard, color: Colors.blue),
-              title: const Text('Peringkat & Campus War'),
+              title: const Text('Peringkat, Teman & Community'),
               selected: _selectedIndex == 2,
               onTap: () {
                 Navigator.pop(context);
@@ -360,8 +360,8 @@ class DashboardView extends StatelessWidget {
             _buildModuleCard(
               context,
               icon: Icons.leaderboard_outlined,
-              title: 'Leaderboard & Campus War',
-              subtitle: 'Peringkat teman dan kompetisi kampus',
+              title: 'Peringkat, Teman & Community',
+              subtitle: 'Peringkat, Campus War, teman, dan peta kantin',
               color: Colors.blue.shade700,
               tabIndex: 2, // Peringkat
             ),
