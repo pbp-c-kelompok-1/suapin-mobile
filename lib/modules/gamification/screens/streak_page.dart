@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
+import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/modules/gamification/models/streak_info.dart';
-
+import 'package:suapin_mobile/modules/gamification/services/badge_service.dart';
+import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
+import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
 class StreakPage extends StatefulWidget {
   final VoidCallback? onOpenMissions;
@@ -22,12 +25,20 @@ class _StreakPageState extends State<StreakPage> {
   static const Color _red = Color(0xFFEB4848);
 
   static const List<String> _dayLabels = [
-    'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min',
+    'Sen',
+    'Sel',
+    'Rab',
+    'Kam',
+    'Jum',
+    'Sab',
+    'Min',
   ];
 
   bool _loading = true;
   bool _offline = false;
   GameProfile? _profile;
+  BadgeService? _badgeService;
+  List<BadgeInfo>? _badges;
 
   @override
   void initState() {
@@ -42,12 +53,19 @@ class _StreakPageState extends State<StreakPage> {
       final res = await request.get(
         ApiConfig.endpoint('/gamification/api/user/game_profile/'),
       );
-      if (res is! Map<String, dynamic> || res.containsKey('detail')) {
+
+      _badgeService = BadgeService(request);
+      final badgeRes = await _badgeService!.fetchBadges();
+
+      if (res is! Map<String, dynamic> ||
+          badgeRes is! Map<String, dynamic> ||
+          res.containsKey('detail')) {
         throw const FormatException('not logged in');
       }
       if (!mounted) return;
       setState(() {
         _profile = GameProfile.fromJson(res);
+        _badges = badgeRes.unlocked;
         _offline = false;
         _loading = false;
       });
@@ -139,39 +157,47 @@ class _StreakPageState extends State<StreakPage> {
   }
 
   BoxDecoration get _cardDecoration => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-      );
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: Colors.grey.shade200),
+    boxShadow: [
+      // Outer shadows
+      const BoxShadow(
+        color: Color(0x37000000),
+        offset: Offset(5, 5),
+        blurRadius: 10,
+      ),
+    ],
+  );
 
   Widget _sectionHeader(String title, [String? trailing]) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          if (trailing != null)
-            Text(
-              trailing,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-            ),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      ),
+      if (trailing != null)
+        Text(
+          trailing,
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
+    ],
+  );
 
   Widget _buildOfflineBanner() => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF3D6),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Text(
-          'Server belum terhubung, menampilkan data contoh.',
-          style: TextStyle(fontSize: 12),
-        ),
-      );
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF3D6),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: const Text(
+      'Server belum terhubung, menampilkan data contoh.',
+      style: TextStyle(fontSize: 12),
+    ),
+  );
 
   Widget _buildHero(GameProfile p) {
     final streak = p.streak.effective;
@@ -181,8 +207,7 @@ class _StreakPageState extends State<StreakPage> {
     final String subtitle;
     if (p.scannedToday) {
       title = 'Streak berhasil diamankan!';
-      subtitle =
-          'Kamu sudah scan makanan hari ini. Scan lagi besok untuk mempertahankan streak.';
+      subtitle = 'Kamu sudah scan makanan hari ini. Scan lagi besok untuk mempertahankan streak.';
     } else if (active) {
       title = 'Scan satu makanan untuk menjaga streak';
       subtitle = 'Streak $streak harimu bisa hilang kalau hari ini terlewat.';
@@ -194,7 +219,12 @@ class _StreakPageState extends State<StreakPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration,
+      decoration: _cardDecoration.copyWith(
+        gradient: const RadialGradient(
+          colors: [Color(0xFFFFE292), Colors.white],
+          center: Alignment.topRight,
+        ),
+      ),
       child: Row(
         children: [
           SizedBox(
@@ -204,25 +234,43 @@ class _StreakPageState extends State<StreakPage> {
               alignment: Alignment.center,
               children: [
                 Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      center: Alignment(0.05, 0.05),
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.125),
+                      ],
+                      stops: const [0.9, 1.0],
+                    ),
+                  ),
+                ),
+                Container(
                   width: 96,
                   height: 96,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: active
                         ? _orange.withValues(alpha: 0.14)
-                        : Colors.grey.shade100,
+                        : Color(0xFFEAF7F1),
                   ),
                   child: Icon(
                     Icons.local_fire_department,
                     size: 54,
                     color: active ? _orange : Colors.grey.shade400,
+                    shadows: active
+                        ? [Shadow(blurRadius: 10, color: _orange)]
+                        : [],
                   ),
                 ),
                 Positioned(
                   bottom: 0,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: active ? _orange : Colors.grey.shade400,
                       borderRadius: BorderRadius.circular(20),
@@ -260,8 +308,11 @@ class _StreakPageState extends State<StreakPage> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(Icons.emoji_events,
-                        size: 16, color: Colors.amber.shade700),
+                    Icon(
+                      Icons.emoji_events,
+                      size: 16,
+                      color: Colors.amber.shade700,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'Rekor ${p.streak.record} hari',
@@ -335,24 +386,46 @@ class _StreakPageState extends State<StreakPage> {
       case 'missed':
         color = _red;
         icon = Icons.close;
-      default:
+      default: // empty_day
         color = Colors.grey.shade300;
         icon = null;
     }
 
     return Column(
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            border: day.isToday
-                ? Border.all(color: Colors.black87, width: 2)
-                : null,
-          ),
-          child: icon == null ? null : Icon(icon, size: 18, color: Colors.white),
+        Stack(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color,
+                border: day.isToday
+                    ? Border.all(color: Colors.black87, width: 2)
+                    : null,
+              ),
+              child: icon == null
+                  ? null
+                  : Icon(icon, size: 18, color: Colors.white),
+            ),
+
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  center: const Alignment(0.05, 0.05),
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.25),
+                  ],
+                  stops: const [0.8, 1.0],
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 6),
         Text(
@@ -368,18 +441,17 @@ class _StreakPageState extends State<StreakPage> {
   }
 
   Widget _legend(Color color, String label) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+    ],
+  );
 
   Widget _buildGoalCard(StreakInfo streak) {
     final current = streak.effective;
@@ -399,15 +471,7 @@ class _StreakPageState extends State<StreakPage> {
           Row(
             children: [
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 12,
-                    backgroundColor: Colors.grey.shade200,
-                    valueColor: const AlwaysStoppedAnimation<Color>(_orange),
-                  ),
-                ),
+                child: ProgressBar(percentage: progress, color: Colors.amber, duration: Duration(seconds: 8)),
               ),
               const SizedBox(width: 12),
               Text(
@@ -462,8 +526,10 @@ class _StreakPageState extends State<StreakPage> {
                     const SizedBox(height: 2),
                     Text(
                       'Kamu punya ${streak.freezes} freeze. Satu freeze menjaga streak saat kamu melewatkan satu hari.',
-                      style:
-                          TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
@@ -536,13 +602,7 @@ class _StreakPageState extends State<StreakPage> {
             ),
             child: Column(
               children: [
-                Icon(Icons.military_tech_outlined,
-                    size: 36, color: Colors.grey.shade400),
-                const SizedBox(height: 6),
-                Text(
-                  'Lencana streak segera hadir.',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                ),
+                for (final badge in _badges ?? []) Medal(badge: badge),
               ],
             ),
           ),

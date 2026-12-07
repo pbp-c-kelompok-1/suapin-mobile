@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
-import 'package:suapin_mobile/modules/gamification/pages/level_page.dart';
-import 'package:suapin_mobile/modules/gamification/pages/streak_page.dart';
+import 'package:suapin_mobile/modules/gamification/screens/badge_page.dart';
+import 'package:suapin_mobile/modules/gamification/screens/level_page.dart';
+import 'package:suapin_mobile/modules/gamification/screens/streak_page.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
@@ -49,10 +50,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
       final b = bRes as Map<String, dynamic>;
       final badges = [
-        for (final x in b['unlocked'] as List)
+        for (final x in (b['unlocked'] as List).take(3))
           BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
-        for (final x in b['locked'] as List)
-          BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: false),
       ];
 
       if (!mounted) return;
@@ -112,27 +111,6 @@ class _DashboardPageState extends State<DashboardPage> {
       icon: Icons.fastfood_rounded,
       material: BadgeMaterial.silver,
     ),
-    BadgeInfo(
-      name: 'Streak 3 Hari',
-      description: 'Mencatat makanan 3 hari berturut-turut',
-      unlocked: true,
-      icon: Icons.local_fire_department,
-      material: BadgeMaterial.silver,
-    ),
-    BadgeInfo(
-      name: 'Kolektor Sayur',
-      description: 'Mencatat 5 porsi sayuran lokal',
-      unlocked: false,
-      icon: Icons.forest_outlined,
-      material: BadgeMaterial.silver,
-    ),
-    BadgeInfo(
-      name: 'Pejuang Kampus',
-      description: 'Bantu kampusmu masuk peringkat teratas',
-      unlocked: false,
-      icon: Icons.cast_for_education,
-      material: BadgeMaterial.gold,
-    ),
   ];
 
   @override
@@ -171,12 +149,18 @@ class _DashboardPageState extends State<DashboardPage> {
                     const SizedBox(height: 16),
                     _buildStreakStats(_profile!),
                     const SizedBox(height: 24),
-                    Text(
-                      'Koleksi Lencana (${_badges.where((b) => b.unlocked).length}/${_badges.length})',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    ListTile(
+                      title: const Text('Lencana Terbaru'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const BadgesPage(),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     _buildBadgesGrid(),
@@ -199,10 +183,9 @@ class _DashboardPageState extends State<DashboardPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_green, _darkGreen],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        gradient: const RadialGradient(
+          colors: [Color.fromARGB(255, 125, 205, 200), Colors.white],
+          center: Alignment.topRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -218,7 +201,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              LevelOrb(number: level),
+              LevelOrb(level: level, color: _green),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -227,7 +210,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     Text(
                       'Level $level · $tier',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Colors.black,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -236,7 +219,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     Text(
                       '$totalXp Total XP Terkumpul',
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Colors.black,
                         fontSize: 14,
                       ),
                     ),
@@ -251,12 +234,12 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               Text(
                 'Progress Level $level',
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
+                style: const TextStyle(color: Colors.black, fontSize: 13),
               ),
               Text(
                 '$xpCurrent / $xpNeeded XP',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Colors.black,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -389,27 +372,7 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Medal(icon: b.icon, material: b.material, unlocked: b.unlocked),
-              const SizedBox(height: 8),
-              Text(
-                b.name,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: unlocked ? Colors.black87 : Colors.grey.shade500,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                b.description,
-                style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Medal(badge: b)
             ],
           ),
         );
