@@ -160,172 +160,181 @@ class _ReaderState extends State<_Reader> {
     final page = pages[index];
     final last = index == pages.length - 1;
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Column(
-          key: _top,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Kembali ke daftar cerita
-            TextButton.icon(
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Semua cerita'),
+    final storyContent = _card([
+      _label(
+        '${_scenes[page.scene] ?? page.scene} · '
+        '${(index + 1).toString().padLeft(2, '0')}',
+      ),
+      const SizedBox(height: 10),
+
+      Text(
+        page.title,
+        style: const TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF142C25),
+        ),
+      ),
+      const SizedBox(height: 12),
+
+      Text(
+        page.narration,
+        style: const TextStyle(
+          fontSize: 15,
+          height: 1.7,
+          color: Color(0xFF53655D),
+        ),
+      ),
+      const SizedBox(height: 20),
+
+      // Ilustrasi Alya dan Tunas
+      if (_scenes.containsKey(page.scene))
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: AspectRatio(
+            aspectRatio: 2,
+            child: Image.asset(
+              'assets/images/story-scene-${page.scene}.png',
+              fit: BoxFit.contain,
+              semanticLabel:
+                  'Ilustrasi ${_scenes[page.scene]} bersama Alya dan Tunas',
+              errorBuilder: (context, error, stackTrace) {
+                return const ColoredBox(
+                  color: Color(0xFFE7F5EE),
+                  child: Center(child: Icon(Icons.broken_image_outlined)),
+                );
+              },
             ),
+          ),
+        ),
 
-            // Judul chapter
-            _label('BAB ${widget.detail.comic.bab}'),
+      const SizedBox(height: 20),
 
-            Text(
-              widget.detail.comic.title,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
+      // Dialog Alya
+      _dialogue(page.speakerOne, page.dialogueOne, const Color(0xFFF1F9F6)),
 
-            const SizedBox(height: 12),
+      const SizedBox(height: 12),
 
-            // Progress membaca
-            Text(
-              'Halaman ${index + 1} dari ${pages.length}',
-              textAlign: TextAlign.end,
-            ),
+      // Dialog Tunas
+      _dialogue(page.speakerTwo, page.dialogueTwo, const Color(0xFFE7F5EE)),
+    ]);
 
-            const SizedBox(height: 8),
-
-            LinearProgressIndicator(
-              value: (index + 1) / pages.length,
+    final educationContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _card([
+          Container(
+            height: 4,
+            decoration: BoxDecoration(
               color: _teal,
-              backgroundColor: const Color(0xFFD9EBE3),
-              minHeight: 8,
               borderRadius: BorderRadius.circular(10),
             ),
+          ),
 
-            const SizedBox(height: 16),
+          const SizedBox(height: 16),
 
-            // Konten utama cerita
-            _card([
-              _label(
-                '${_scenes[page.scene] ?? page.scene} · '
-                '${(index + 1).toString().padLeft(2, '0')}',
+          _label('BAWA PULANG IDE INI'),
+
+          const SizedBox(height: 10),
+
+          const Text(
+            'Satu hal untuk diingat',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF142C25),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            page.takeaway,
+            style: const TextStyle(fontSize: 15, height: 1.7),
+          ),
+
+          const Divider(height: 32),
+
+          _label('COBA LANGKAH KECIL'),
+
+          const SizedBox(height: 10),
+
+          Text(page.action, style: const TextStyle(fontSize: 15, height: 1.7)),
+        ]),
+
+        const SizedBox(height: 12),
+
+        // Daftar halaman
+        Card(
+          color: Colors.white,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: const Text(
+              'Daftar halaman',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            children: [
+              for (var i = 0; i < pages.length; i++)
+                ListTile(
+                  selected: i == index,
+                  selectedColor: _teal,
+                  selectedTileColor: const Color(0xFFE7F5EE),
+                  leading: Text('${i + 1}'.padLeft(2, '0')),
+                  title: Text(pages[i].title),
+                  trailing: i == index
+                      ? const Icon(Icons.check_circle_outline)
+                      : null,
+                  onTap: () => _go(i),
+                ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Referensi edukasi
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tokoh dan percakapan adalah rekaan '
+                'untuk cerita edukatif.',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.6,
+                  color: Color(0xFF60736A),
+                ),
               ),
 
-              const SizedBox(height: 8),
-
-              Text(
-                page.title,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 12),
-
-              Text(page.narration, style: const TextStyle(height: 1.6)),
-
-              const SizedBox(height: 16),
-
-              // Ilustrasi berdasarkan scene dari Django
-              if (_scenes.containsKey(page.scene))
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    'assets/images/story-scene-${page.scene}.png',
-                    fit: BoxFit.contain,
-                    semanticLabel:
-                        'Ilustrasi ${_scenes[page.scene]} '
-                        'bersama Alya dan Tunas',
-                    errorBuilder: (context, error, stackTrace) {
-                      return const SizedBox(
-                        height: 100,
-                        child: Center(child: Icon(Icons.broken_image_outlined)),
-                      );
-                    },
+              if (page.sourceLabel.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Referensi: ${page.sourceLabel}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: _teal,
                   ),
                 ),
+              ],
 
-              const SizedBox(height: 16),
+              if (page.sourceUrl.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                SelectableText(
+                  page.sourceUrl,
+                  style: const TextStyle(fontSize: 11, color: _teal),
+                ),
 
-              // Dialog karakter pertama
-              _dialogue(
-                page.speakerOne,
-                page.dialogueOne,
-                const Color(0xFFF1F9F6),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Dialog karakter kedua
-              _dialogue(
-                page.speakerTwo,
-                page.dialogueTwo,
-                const Color(0xFFE7F5EE),
-              ),
-            ]),
-
-            const SizedBox(height: 12),
-
-            // Pesan edukasi
-            _card([
-              _label('BAWA PULANG IDE INI'),
-
-              const SizedBox(height: 8),
-
-              const Text(
-                'Satu hal untuk diingat',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(page.takeaway),
-
-              const Divider(height: 28),
-
-              _label('COBA LANGKAH KECIL'),
-
-              const SizedBox(height: 8),
-
-              Text(page.action),
-            ]),
-
-            // Daftar halaman dalam chapter
-            Card(
-              color: Colors.white,
-              child: ExpansionTile(
-                title: const Text('Daftar halaman'),
-                children: [
-                  for (var i = 0; i < pages.length; i++)
-                    ListTile(
-                      selected: i == index,
-                      leading: Text('${i + 1}'),
-                      title: Text(pages[i].title),
-                      trailing: i == index
-                          ? const Icon(Icons.check_circle_outline)
-                          : null,
-                      onTap: () => _go(i),
-                    ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Referensi edukasi
-            const Text(
-              'Tokoh dan percakapan adalah rekaan '
-              'untuk cerita edukatif.',
-            ),
-
-            if (page.sourceLabel.isNotEmpty)
-              Text('Referensi: ${page.sourceLabel}'),
-
-            if (page.sourceUrl.isNotEmpty) ...[
-              SelectableText(page.sourceUrl),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.copy),
+                TextButton.icon(
+                  icon: const Icon(Icons.copy, size: 16),
                   label: const Text('Salin tautan referensi'),
                   onPressed: () async {
                     await Clipboard.setData(
@@ -339,110 +348,238 @@ class _ReaderState extends State<_Reader> {
                     );
                   },
                 ),
-              ),
+              ],
             ],
+          ),
+        ),
+      ],
+    );
 
-            const SizedBox(height: 16),
+    final navigation = Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: _teal,
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () {
+              if (index == 0) {
+                Navigator.of(context).pop();
+              } else {
+                _go(index - 1);
+              }
+            },
+            child: Text(
+              index == 0 ? '← Daftar bab' : '← Sebelumnya',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
 
-            // Navigasi halaman
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      if (index == 0) {
-                        Navigator.of(context).pop();
-                      } else {
-                        _go(index - 1);
-                      }
-                    },
-                    child: Text(index == 0 ? 'Daftar bab' : 'Sebelumnya'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            '${index + 1} / ${pages.length}',
+            style: const TextStyle(fontWeight: FontWeight.bold, color: _teal),
+          ),
+        ),
+
+        Expanded(
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _green,
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () {
+              if (last) {
+                Navigator.of(context).pop();
+              } else {
+                _go(index + 1);
+              }
+            },
+            child: Text(
+              last ? 'Selesai' : 'Selanjutnya →',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    // Rekomendasi bab berikutnya
+    final recommendation = last && _nextCatalog != null
+        ? FutureBuilder<StoryCatalog>(
+            future: _nextCatalog,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (snapshot.hasError) {
+                return TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _nextCatalog = widget.service.fetchComics();
+                    });
+                  },
+                  child: const Text('Coba muat bab berikutnya'),
+                );
+              }
+
+              final next =
+                  snapshot.data!.comics
+                      .where((comic) => comic.bab > widget.detail.comic.bab)
+                      .toList()
+                    ..sort((a, b) => a.bab.compareTo(b.bab));
+
+              if (next.isEmpty) {
+                return const SizedBox.shrink();
+              }
+
+              final comic = next.first;
+
+              return _card([
+                _label('BAB BERIKUTNYA'),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  comic.title,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
 
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('${index + 1}/${pages.length}'),
-                ),
+                const SizedBox(height: 8),
 
-                Expanded(
-                  child: FilledButton(
+                if (comic.isUnlocked)
+                  FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: _green),
                     onPressed: () {
-                      if (last) {
-                        Navigator.of(context).pop();
-                      } else {
-                        _go(index + 1);
-                      }
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => StoryDetailScreen(
+                            bab: comic.bab,
+                            title: comic.title,
+                          ),
+                        ),
+                      );
                     },
-                    child: Text(last ? 'Selesai' : 'Selanjutnya'),
-                  ),
-                ),
-              ],
-            ),
+                    child: Text('Lanjut Bab ${comic.bab}'),
+                  )
+                else
+                  Text('Terbuka di Level ${comic.unlockLevel}'),
+              ]);
+            },
+          )
+        : const SizedBox.shrink();
 
-            // Rekomendasi chapter berikutnya
-            if (last && _nextCatalog != null) ...[
-              const SizedBox(height: 12),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 900;
 
-              FutureBuilder<StoryCatalog>(
-                future: _nextCatalog,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  if (snapshot.hasError) {
-                    return TextButton(
-                      onPressed: () {
-                        setState(() {
-                          _nextCatalog = widget.service.fetchComics();
-                        });
-                      },
-                      child: const Text('Coba muat bab berikutnya'),
-                    );
-                  }
-
-                  final next =
-                      snapshot.data!.comics
-                          .where((comic) => comic.bab > widget.detail.comic.bab)
-                          .toList()
-                        ..sort((a, b) => a.bab.compareTo(b.bab));
-
-                  if (next.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
-                  final comic = next.first;
-
-                  return _card([
-                    _label('BAB BERIKUTNYA'),
-
-                    const SizedBox(height: 8),
-
-                    Text(comic.title),
-
-                    if (comic.isUnlocked)
-                      TextButton(
-                        onPressed: () {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute<void>(
-                              builder: (_) => StoryDetailScreen(
-                                bab: comic.bab,
-                                title: comic.title,
-                              ),
-                            ),
-                          );
-                        },
-                        child: Text('Lanjut Bab ${comic.bab}'),
-                      )
-                    else
-                      Text('Terbuka di Level ${comic.unlockLevel}'),
-                  ]);
-                },
+            return Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isWide ? 20 : 4,
+                vertical: 12,
               ),
-            ],
-          ],
+              child: Column(
+                key: _top,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.arrow_back, size: 18),
+                      label: const Text('Semua cerita'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  _label('BAB ${widget.detail.comic.bab}'),
+
+                  const SizedBox(height: 6),
+
+                  Text(
+                    widget.detail.comic.title,
+                    style: TextStyle(
+                      fontSize: isWide ? 30 : 24,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF142C25),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Halaman ${index + 1} dari ${pages.length}',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      color: Color(0xFF60736A),
+                      fontSize: 13,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: (index + 1) / pages.length,
+                    color: _teal,
+                    backgroundColor: const Color(0xFFD9EBE3),
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  const SizedBox(height: 22),
+                  // Layout responsif
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              storyContent,
+                              const SizedBox(height: 16),
+                              navigation,
+                              const SizedBox(height: 16),
+                              recommendation,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(child: educationContent),
+                      ],
+                    )
+                  else ...[
+                    storyContent,
+                    const SizedBox(height: 16),
+                    educationContent,
+                    const SizedBox(height: 20),
+                    navigation,
+                    const SizedBox(height: 16),
+                    recommendation,
+                  ],
+
+                  const SizedBox(height: 24),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
