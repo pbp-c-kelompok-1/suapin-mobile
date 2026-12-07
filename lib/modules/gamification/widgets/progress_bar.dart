@@ -8,12 +8,14 @@ class ProgressBar extends StatefulWidget {
     this.height = 20.0,
     this.duration = const Duration(seconds: 2),
     this.backgroundColor = const Color(0xFFEAEAEA),
+    this.color = const Color(0xFF0A6B57),
   });
 
   final double percentage;
   final double height;
   final Duration duration;
   final Color backgroundColor;
+  final Color color;
 
   @override
   State<ProgressBar> createState() => _ProgressBarState();
@@ -23,15 +25,15 @@ class _ProgressBarState extends State<ProgressBar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
-  static const _gradientColors = [
-    Color(0xFFFFFEA7),
-    Color(0xFFFFFD95),
-    Color(0xFFFFD951),
-    Colors.amberAccent,
-    Color(0xFFFFFEA7),
-  ];
+  static const _gradientStops = [0.0, 0.1, 0.50, 0.6, 1.0];
 
-  static const _gradientStops = [0.0, 0.25, 0.50, 0.75, 1.0];
+  List<Color> get _gradientColors => [
+        widget.color,
+        Color.lerp(widget.color, Colors.white, 0.35)!,
+        widget.color,
+        Color.lerp(widget.color, Colors.white, 0.35)!,
+        widget.color,
+      ];
 
   @override
   void initState() {

@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 
 class LevelOrb extends StatelessWidget {
-  final int number;
+  final int level;
   final double size;
+  final Color color;
 
-  const LevelOrb({super.key, required this.number, this.size = 100});
+  const LevelOrb({
+    super.key,
+    required this.level,
+    required this.color,
+    this.size = 100,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -13,25 +19,7 @@ class LevelOrb extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFFE0E5EC),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFD5DAE1), Color(0xFFE8EDF4)],
-        ),
-        boxShadow: [
-          // Outer shadows
-          const BoxShadow(
-            color: Color(0xFF48C828),
-            offset: Offset(-5, -5),
-            blurRadius: 10,
-          ),
-          const BoxShadow(
-            color: Color(0xFF0D693B),
-            offset: Offset(5, 5),
-            blurRadius: 10,
-          ),
-        ],
+        color: Color(0xFFEAF7F1),
       ),
       child: Stack(
         children: [
@@ -63,11 +51,11 @@ class LevelOrb extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  number.toString(),
+                  level.toString(),
                   style: TextStyle(
                     fontSize: size * 0.35,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF454B55),
+                    color: color,
                   ),
                 ),
               ],
