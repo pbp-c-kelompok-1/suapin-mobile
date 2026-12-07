@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 
 /// Konfigurasi URL terpusat untuk komunikasi dengan backend Django (PWS / lokal).
 class ApiConfig {
@@ -10,6 +10,9 @@ class ApiConfig {
   /// - Live PWS: https://syahid-arkan-suapin.pws.cs.ui.ac.id
   static String get baseUrl {
     if (_override.isNotEmpty) return _override.replaceAll(RegExp(r'/+$'), '');
+    // APK rilis (flutter build apk) dipasang di HP sungguhan, jadi harus ke server PWS,
+    // bukan ke laptop pengembang.
+    if (kReleaseMode) return pwsBaseUrl;
     return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
   }
 
