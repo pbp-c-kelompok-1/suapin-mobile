@@ -27,6 +27,7 @@ class MisiView extends StatelessWidget {
     if (r.ok) {
       final xp = (r.data['xp'] as num?)?.toInt() ?? q.xp;
       chToast(context, '+$xp XP didapat dari "${q.title}"', icon: 'star');
+      chConfetti(context, n: 60);
       if (r.data['leveledUp'] == true) {
         final lv = r.data['level'];
         Future.delayed(const Duration(milliseconds: 1800), () {
@@ -41,6 +42,7 @@ class MisiView extends StatelessWidget {
   Future<void> _openChest(BuildContext context) async {
     final r = await c.openChest();
     if (!context.mounted) return;
+    if (r.ok) chConfetti(context, n: 80);
     chToast(context, r.ok ? 'Streak freeze +1' : (r.message.isEmpty ? 'Gagal membuka peti.' : r.message),
         icon: r.ok ? 'flame' : 'alert');
   }
@@ -102,7 +104,7 @@ class MisiView extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: RadialGradient(colors: [
                       (t.isDark ? ChC.teal500.withValues(alpha: 0.28) : ChC.teal100.withValues(alpha: 0.7)),
-                      Colors.transparent,
+                      (t.isDark ? ChC.teal500.withValues(alpha: 0) : ChC.teal100.withValues(alpha: 0)),
                     ], stops: const [0, 0.7]),
                   ),
                 ),
