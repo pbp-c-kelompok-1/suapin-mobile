@@ -7,89 +7,415 @@ import 'services/story_service.dart';
 import 'story_challenges_screen.dart';
 import 'story_detail_screen.dart';
 import 'widgets/story_async_view.dart';
+import 'story_rewards_screen.dart';
+import 'widgets/story_progress_section.dart';
 
-class StoryScreen extends StatelessWidget {
+class StoryScreen extends StatefulWidget {
   const StoryScreen({super.key});
+
+  @override
+  State<StoryScreen> createState() => _StoryScreenState();
+}
+
+class _StoryScreenState extends State<StoryScreen> {
+  String _query = '';
+  String _filter = 'all';
+  int _refreshVersion = 0;
+
+  static const Color _background = Color(0xFFE7F5EE);
+  static const Color _teal = Color(0xFF0C7775);
+  static const Color _green = Color(0xFF1DA653);
+
+  List<StoryComic> _filterComics(List<StoryComic> comics) {
+    final query = _query.trim().toLowerCase();
+
+    return comics.where((comic) {
+      final matchesQuery =
+          comic.title.toLowerCase().contains(query) ||
+          comic.description.toLowerCase().contains(query);
+
+      final matchesStatus =
+          _filter == 'all' ||
+          (_filter == 'unlocked' && comic.isUnlocked) ||
+          (_filter == 'locked' && !comic.isUnlocked);
+
+      return matchesQuery && matchesStatus;
+    }).toList();
+  }
+
+  Future<void> _openRewards() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const StoryRewardsScreen()));
+
+    if (!mounted) return;
+
+    setState(() {
+      _refreshVersion++;
+    });
+  }
+
+  Future<void> _openChallenges() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const StoryChallengesScreen()),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _refreshVersion++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
+
     return Scaffold(
+      backgroundColor: _background,
       appBar: AppBar(
-        title: const Text('Story Progression'),
+        backgroundColor: _background,
+        elevation: 0,
+        title: const Text(
+          'Story',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
-            tooltip: 'Duel 1v1',
+            tooltip: 'Tantangan 1v1',
             icon: const Icon(Icons.people_outline),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const StoryChallengesScreen(),
+            onPressed: _openChallenges,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Ikuti Alya dan Tunas menelusuri cerita '
+                  'di balik setiap suapan.',
+                  style: TextStyle(fontSize: 14, color: Color(0xFF52645C)),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: _teal),
+                      onPressed: () {},
+                      child: const Text('Story'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _openRewards,
+                      child: const Text('Milestone Rewards'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _openChallenges,
+                      child: const Text('Tantangan 1v1'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: StoryAsyncView<StoryCatalog>(
+                  key: ValueKey((request, _refreshVersion)),
+                  load: StoryService(request).fetchComics,
+                  children: (context, catalog) {
+                    final comics = _filterComics(catalog.comics);
+
+                    return [
+                      StoryProgressSection(
+                        service: StoryService(request),
+                        userLevel: catalog.userLevel,
+                      ),
+                      const SizedBox(height: 20),
+
+                      TextField(
+                        onChanged: (value) {
+                          setState(() => _query = value);
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Cari judul atau topik cerita...',
+                          prefixIcon: const Icon(Icons.search),
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      DropdownButtonFormField<String>(
+                        initialValue: _filter,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'Tampilkan bab',
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text('Semua bab'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'unlocked',
+                            child: Text('Bab terbuka'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'locked',
+                            child: Text('Bab terkunci'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _filter = value);
+                          }
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      Text(
+                        '${comics.length} bab ditemukan',
+                        style: const TextStyle(color: Color(0xFF52645C)),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      if (comics.isEmpty)
+                        const StoryMessage(
+                          icon: Icons.auto_stories_outlined,
+                          title: 'Cerita tidak ditemukan',
+                          message: 'Coba kata kunci atau filter lainnya.',
+                        ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth;
+
+                          final columns = width >= 1000
+                              ? 3
+                              : width >= 600
+                              ? 2
+                              : 1;
+
+                          const spacing = 16.0;
+
+                          final cardWidth =
+                              (width - (spacing * (columns - 1))) / columns;
+
+                          return Wrap(
+                            spacing: spacing,
+                            runSpacing: spacing,
+                            children: [
+                              for (final comic in comics)
+                                SizedBox(
+                                  width: cardWidth,
+                                  child: _buildComicCard(comic),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ];
+                  },
+                ),
               ),
             ),
           ),
         ],
       ),
-      body: StoryAsyncView<StoryCatalog>(
-        key: ObjectKey(request),
-        load: StoryService(request).fetchComics,
-        children: (context, catalog) => [
-          Text(
-            'Komik Suap.in',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Level ${catalog.userLevel} · Buka cerita seiring kenaikan levelmu.',
-          ),
-          const SizedBox(height: 16),
-          if (catalog.comics.isEmpty)
-            const StoryMessage(
-              icon: Icons.auto_stories_outlined,
-              title: 'Belum ada cerita',
-              message: 'Cerita yang sudah terbit akan muncul di sini.',
+    );
+  }
+
+  String _chapterScene(int bab) {
+    switch (bab) {
+      case 1:
+        return 'farm';
+      case 2:
+        return 'kitchen';
+      case 3:
+        return 'journey';
+      case 4:
+        return 'garden';
+      case 5:
+        return 'market';
+      case 6:
+        return 'canteen';
+      default:
+        return 'farm';
+    }
+  }
+
+  Widget _buildComicCard(StoryComic comic) {
+    return Card(
+      color: Colors.white,
+      elevation: 3,
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: ColorFiltered(
+                    colorFilter: comic.isUnlocked
+                        ? const ColorFilter.mode(
+                            Colors.transparent,
+                            BlendMode.srcOver,
+                          )
+                        : const ColorFilter.matrix([
+                            0.2126,
+                            0.7152,
+                            0.0722,
+                            0,
+                            0,
+                            0.2126,
+                            0.7152,
+                            0.0722,
+                            0,
+                            0,
+                            0.2126,
+                            0.7152,
+                            0.0722,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            1,
+                            0,
+                          ]),
+                    child: AspectRatio(
+                      aspectRatio: 2,
+                      child: Image.asset(
+                        'assets/images/story-scene-${_chapterScene(comic.bab)}.png',
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: const Color(0xFFD4EDE3),
+                            child: const Icon(
+                              Icons.auto_stories_rounded,
+                              color: _teal,
+                              size: 48,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      comic.bab.toString().padLeft(2, '0'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF142820),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          for (final comic in catalog.comics)
-            Card(
-              elevation: 0,
-              margin: const EdgeInsets.only(bottom: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'BAB ${comic.bab}',
+                  style: const TextStyle(
+                    color: _teal,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-              child: ListTile(
-                enabled: comic.isUnlocked,
-                isThreeLine: true,
-                contentPadding: const EdgeInsets.all(16),
-                leading: Icon(
-                  comic.isUnlocked
-                      ? Icons.auto_stories_outlined
-                      : Icons.lock_outline,
+                Chip(
+                  avatar: Icon(
+                    comic.isUnlocked ? Icons.lock_open : Icons.lock_outline,
+                    size: 15,
+                  ),
+                  label: Text(
+                    comic.isUnlocked ? 'Terbuka' : 'Lv ${comic.unlockLevel}',
+                  ),
                 ),
-                title: Text('Bab ${comic.bab}: ${comic.title}'),
-                subtitle: Text(
-                  [
-                    if (comic.description.isNotEmpty) comic.description,
-                    '${comic.pageCount} halaman · ${comic.isUnlocked ? 'Terbuka' : 'Terbuka di Level ${comic.unlockLevel}'}',
-                  ].join('\n'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              comic.title,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(comic.description),
+            const SizedBox(height: 16),
+            Text(
+              '${comic.pageCount} halaman · Cerita fiksi edukatif',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF52645C)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _green,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                trailing: Icon(
-                  comic.isUnlocked ? Icons.chevron_right : Icons.lock_outline,
-                ),
-                onTap: comic.isUnlocked
-                    ? () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => StoryDetailScreen(
-                            bab: comic.bab,
-                            title: comic.title,
+                onPressed: comic.isUnlocked
+                    ? () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StoryDetailScreen(
+                              bab: comic.bab,
+                              title: comic.title,
+                            ),
                           ),
-                        ),
-                      )
+                        );
+                      }
                     : null,
+                child: Text(
+                  comic.isUnlocked
+                      ? 'Baca cerita →'
+                      : 'Terbuka di Level ${comic.unlockLevel}',
+                ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

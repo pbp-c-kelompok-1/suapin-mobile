@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lokasi dipakai untuk menyarankan kantin terdekat saat membagikan foto makanan. Lokasi tidak disimpan.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera dipakai untuk memotret makanan yang ingin kamu bagikan ke Community.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Galeri dipakai untuk memilih foto makanan yang ingin kamu bagikan ke Community.</string>
 </dict>
 </plist>

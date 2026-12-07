@@ -37,6 +37,14 @@ dependencies:
   provider: ^6.1.5+1
   pbp_django_auth: ^0.4.0
   http: ^1.2.0
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
+  share_plus: ^13.3.1
+  # Modul social (Community): peta OpenStreetMap, koordinat, GPS, dan ambil foto.
+  flutter_map: ^8.2.0
+  latlong2: ^0.9.1
+  geolocator: ^14.0.0
+  image_picker: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +66,17 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/avatars/
+
+  # Font yang sama dengan situs web Suap.in (Google Fonts, lisensi OFL: assets/fonts/OFL.txt).
+  # Dipakai modul Social supaya tampilan mobile konsisten dengan web.
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
 
 
   # An image asset can refer to one or more resolution-specific "variants", see
