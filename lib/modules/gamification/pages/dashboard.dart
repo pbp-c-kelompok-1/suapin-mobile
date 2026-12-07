@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -6,7 +5,9 @@ import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
 import 'package:suapin_mobile/modules/gamification/pages/level_page.dart';
+import 'package:suapin_mobile/modules/gamification/pages/streak_page.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
+import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -23,9 +24,6 @@ class _DashboardPageState extends State<DashboardPage> {
   bool _loading = true;
   GameProfile? _profile;
   List<BadgeInfo> _badges = [];
-
-  String get _baseUrl =>
-      kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
 
   @override
   void initState() {
@@ -104,26 +102,36 @@ class _DashboardPageState extends State<DashboardPage> {
       name: 'Scan Pertama',
       description: 'Melakukan scan makanan pertama kali',
       unlocked: true,
+      icon: Icons.camera_alt,
+      material: BadgeMaterial.bronze,
     ),
     BadgeInfo(
       name: 'Hemat Karbon',
       description: 'Makan di bawah 1kg CO2 dalam sehari',
       unlocked: true,
+      icon: Icons.fastfood_rounded,
+      material: BadgeMaterial.silver,
     ),
     BadgeInfo(
       name: 'Streak 3 Hari',
       description: 'Mencatat makanan 3 hari berturut-turut',
       unlocked: true,
+      icon: Icons.local_fire_department,
+      material: BadgeMaterial.silver,
     ),
     BadgeInfo(
       name: 'Kolektor Sayur',
       description: 'Mencatat 5 porsi sayuran lokal',
       unlocked: false,
+      icon: Icons.forest_outlined,
+      material: BadgeMaterial.silver,
     ),
     BadgeInfo(
       name: 'Pejuang Kampus',
       description: 'Bantu kampusmu masuk peringkat teratas',
       unlocked: false,
+      icon: Icons.cast_for_education,
+      material: BadgeMaterial.gold,
     ),
   ];
 
@@ -273,11 +281,17 @@ class _DashboardPageState extends State<DashboardPage> {
     return Row(
       children: [
         Expanded(
-          child: _statCard(
-            icon: Icons.local_fire_department,
-            color: Colors.orange,
-            label: 'Streak Aktif',
-            value: '$currentStreak Hari',
+          child: GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const StreakPage()),
+            ),
+            child: _statCard(
+              icon: Icons.local_fire_department,
+              color: Colors.orange,
+              label: 'Streak Aktif',
+              value: '$currentStreak Hari',
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -351,17 +365,17 @@ class _DashboardPageState extends State<DashboardPage> {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _badges.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.95,
+        crossAxisCount: 3, // 3 items per row
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        childAspectRatio: 0.72, // Taller cards
       ),
       itemBuilder: (context, index) {
         final b = _badges[index];
         final bool unlocked = b.unlocked;
 
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
@@ -375,23 +389,13 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: unlocked
-                    ? _green.withValues(alpha: 0.12)
-                    : Colors.grey.shade100,
-                child: Icon(
-                  unlocked ? Icons.verified : Icons.lock_outline,
-                  color: unlocked ? _green : Colors.grey.shade400,
-                  size: 28,
-                ),
-              ),
+              Medal(icon: b.icon, material: b.material, unlocked: b.unlocked),
               const SizedBox(height: 8),
               Text(
                 b.name,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 13,
+                  fontSize: 12,
                   color: unlocked ? Colors.black87 : Colors.grey.shade500,
                 ),
                 textAlign: TextAlign.center,
@@ -401,7 +405,7 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 4),
               Text(
                 b.description,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

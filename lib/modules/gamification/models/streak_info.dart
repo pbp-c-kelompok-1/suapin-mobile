@@ -15,33 +15,20 @@ class DayInfo {
 }
 
 class WeekInfo {
-  final DayInfo mon;
-  final DayInfo tue;
-  final DayInfo wed;
-  final DayInfo thu;
-  final DayInfo fri;
-  final DayInfo sat;
-  final DayInfo sun;
+  final List<DayInfo> days;
 
-  WeekInfo({
-    required this.mon,
-    required this.tue,
-    required this.wed,
-    required this.thu,
-    required this.fri,
-    required this.sat,
-    required this.sun,
-  });
+  WeekInfo({required this.days});
 
   factory WeekInfo.fromJson(Map<String, dynamic> json) {
-    return WeekInfo(
-      mon: DayInfo.fromJson(Parser.toMap(json['mon']) ?? const {}),
-      tue: DayInfo.fromJson(Parser.toMap(json['tue']) ?? const {}),
-      wed: DayInfo.fromJson(Parser.toMap(json['wed']) ?? const {}),
-      thu: DayInfo.fromJson(Parser.toMap(json['thu']) ?? const {}),
-      fri: DayInfo.fromJson(Parser.toMap(json['fri']) ?? const {}),
-      sat: DayInfo.fromJson(Parser.toMap(json['sat']) ?? const {}),
-      sun: DayInfo.fromJson(Parser.toMap(json['sun']) ?? const {}),
+    return WeekInfo(days:[
+      DayInfo.fromJson(Parser.toMap(json['mon']) ?? const {}),
+      DayInfo.fromJson(Parser.toMap(json['tue']) ?? const {}),
+      DayInfo.fromJson(Parser.toMap(json['wed']) ?? const {}),
+      DayInfo.fromJson(Parser.toMap(json['thu']) ?? const {}),
+      DayInfo.fromJson(Parser.toMap(json['fri']) ?? const {}),
+      DayInfo.fromJson(Parser.toMap(json['sat']) ?? const {}),
+      DayInfo.fromJson(Parser.toMap(json['sun']) ?? const {}),
+    ]
     );
   }
 }
@@ -56,6 +43,7 @@ class StreakInfo {
   final int freezesClaimed;
   final int freezeClaimsRemaining;
   final bool canClaimFreeze;
+  final WeekInfo week;
 
   StreakInfo({
     required this.current,
@@ -67,10 +55,10 @@ class StreakInfo {
     required this.freezesClaimed,
     required this.freezeClaimsRemaining,
     required this.canClaimFreeze,
+    required this.week,
   });
 
   factory StreakInfo.fromJson(Map<String, dynamic> json) {
-    //int n(String key) => (json[key] as num?)?.toInt() ?? 0;
     return StreakInfo(
       current: Parser.toInt(json['current']) ?? 0,
       effective: Parser.toInt(json['effective']) ?? 0,
@@ -82,6 +70,7 @@ class StreakInfo {
       freezeClaimsRemaining:
           Parser.toInt(json['freezes_claims_remaining']) ?? 0,
       canClaimFreeze: Parser.toBool(json['can_claim_freeze']) ?? false,
+      week: WeekInfo.fromJson(Parser.toMap(json['week']) ?? const {}),
     );
   }
 }

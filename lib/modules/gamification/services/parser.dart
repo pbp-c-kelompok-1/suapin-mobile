@@ -1,4 +1,17 @@
+import 'package:flutter/material.dart';
+import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
+
 class Parser {
+  static final Map<String, IconData> _icon = {
+    'camera': Icons.camera_alt,
+    'flame': Icons.local_fire_department,
+  };
+  static final Map<String, BadgeMaterial> _mat = {
+    'bronze': BadgeMaterial.bronze,
+    'silver': BadgeMaterial.silver,
+    'gold': BadgeMaterial.gold,
+  };
+
   static int? toInt(dynamic val) {
     try {
       return (val as num?)?.toInt();
@@ -34,6 +47,24 @@ class Parser {
   static DateTime? toDate(dynamic val) {
     try {
       return val is String ? DateTime.tryParse(val) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static IconData? toIcon(dynamic val) {
+    try {
+      String raw = val is String ? val : '';
+      return _icon[raw];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static BadgeMaterial? toMaterial(dynamic val) {
+    try {
+      String raw = val is String ? val : '';
+      return _mat[raw];
     } catch (_) {
       return null;
     }
