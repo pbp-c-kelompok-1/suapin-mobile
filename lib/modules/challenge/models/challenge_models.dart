@@ -278,6 +278,7 @@ class ChWeeklyRanking {
   final int? position, campusPosition;
   final int totalUsers, campusTotal, scans, minScans, historyWeeks;
   final bool hasCampus;
+  final double avg;
   final List<ChRankRow> top;
   final List<ChRankHist> history;
 
@@ -295,6 +296,7 @@ class ChWeeklyRanking {
     required this.minScans,
     required this.historyWeeks,
     required this.hasCampus,
+    required this.avg,
     required this.top,
     required this.history,
   });
@@ -313,6 +315,7 @@ class ChWeeklyRanking {
         minScans: _i(j['minScans'], 3),
         historyWeeks: _i(j['historyWeeks']),
         hasCampus: _b(j['hasCampus']),
+        avg: _d(j['avg']),
         top: _l(j['top']).map((x) => ChRankRow.fromJson(_m(x))).toList(),
         history: _l(j['history']).map((x) => ChRankHist.fromJson(_m(x))).toList(),
       );
