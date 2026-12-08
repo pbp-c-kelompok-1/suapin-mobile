@@ -3,6 +3,7 @@ import 'package:suapin_mobile/modules/gamification/models/streak_info.dart';
 import 'package:suapin_mobile/modules/gamification/services/parser.dart';
 
 class GameProfile {
+  final bool isStaff;
   final int id;
   final int userID;
   final String username;
@@ -14,6 +15,7 @@ class GameProfile {
   final bool scannedToday;
 
   GameProfile({
+    required this.isStaff,
     required this.id,
     required this.userID,
     required this.username,
@@ -25,6 +27,7 @@ class GameProfile {
 
   factory GameProfile.fromJson(Map<String, dynamic> json) {
     return GameProfile(
+      isStaff: Parser.toBool(json['is_staff']) ?? false,
       id: Parser.toInt(json['id']) ?? 0,
       userID: Parser.toInt(json['user_id']) ?? 0,
       username: Parser.toStr(json['username']) ?? 'Pejuang Hijau',

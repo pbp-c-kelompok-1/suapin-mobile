@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
+import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
 
 class Medal extends StatelessWidget {
   final double size;
   final BadgeInfo badge;
+  final DashboardController c;
   static const Color _green = Color(0xFF16A34A);
 
   static const List<String> _months = [
@@ -21,7 +23,12 @@ class Medal extends StatelessWidget {
     'Des',
   ];
 
-  const Medal({super.key, this.size = 80, required this.badge});
+  const Medal({
+    super.key,
+    this.size = 80,
+    required this.badge,
+    required this.c,
+  });
 
   String _typeLabel(String criteriaType) => switch (criteriaType) {
     'scan_amount' => 'Scan',
@@ -156,6 +163,22 @@ class Medal extends StatelessWidget {
     );
   }
 
+  void _snack(
+    String message, {
+    bool error = false,
+    required BuildContext context,
+  }) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: error ? Colors.red.shade700 : _green,
+        ),
+      );
+  }
+
   void _showBadgeDialog(BadgeInfo badge, BuildContext context) {
     showDialog<void>(
       context: context,
@@ -240,6 +263,25 @@ class Medal extends StatelessWidget {
                   child: const Text('Tutup'),
                 ),
               ),
+              if (c.profile != null && c.profile!.isStaff) ...[
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    onPressed: () async {
+                      await c.deleteBadge(badge.code);
+
+                      if (!dialogContext.mounted) return;
+                      Navigator.pop(dialogContext);
+                      _snack('Lencana berhasil dihapus.', context: context);
+
+                      await c.load();
+                    },
+                    child: const Text('Hapus'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

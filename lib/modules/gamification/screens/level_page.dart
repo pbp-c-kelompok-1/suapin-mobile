@@ -114,28 +114,35 @@ class _LevelPageState extends State<LevelPage> {
           backgroundColor: Colors.white,
           foregroundColor: Colors.black87,
           elevation: 0,
-          actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: c.load)],
+          actions: [
+            IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
+          ],
         ),
         backgroundColor: const Color(0xFFEAF7F1),
-        body: c.loading || c.profile == null
-            ? const Center(child: CircularProgressIndicator(color: _green))
-            : RefreshIndicator(
-                onRefresh: c.load,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeader(c.profile!),
-                      const SizedBox(height: 24),
-                      _buildPathTitle(c.profile!.level.current),
-                      const SizedBox(height: 12),
-                      _buildTierPath(c.profile!.level.current),
-                    ],
-                  ),
-                ),
-              ),
+        body: AnimatedBuilder(
+          animation: c,
+          builder: (context, _) {
+            return c.loading || c.profile == null
+                ? const Center(child: CircularProgressIndicator(color: _green))
+                : RefreshIndicator(
+                    onRefresh: c.load,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildHeader(c.profile!),
+                          const SizedBox(height: 24),
+                          _buildPathTitle(c.profile!.level.current),
+                          const SizedBox(height: 12),
+                          _buildTierPath(c.profile!.level.current),
+                        ],
+                      ),
+                    ),
+                  );
+          },
+        ),
       ),
     );
   }
