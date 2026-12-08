@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../authentication/screens/login_screen.dart';
 import 'social_theme.dart';
