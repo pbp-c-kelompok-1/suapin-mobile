@@ -77,17 +77,29 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
   }
 
   Widget _card(List<Widget> children) {
-    return Card(
-      color: Colors.white,
-      elevation: 3,
+    return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDCEAE3)),
+        boxShadow: [
+          BoxShadow(
+            color: _teal.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(5, 8),
+          ),
+          const BoxShadow(
+            color: Colors.white,
+            blurRadius: 12,
+            offset: Offset(-4, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     );
   }
@@ -104,102 +116,149 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
     );
   }
 
+  InputDecoration _fieldDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: const Color(0xFFF7FAF8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFDCEAE3)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFDCEAE3)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _teal, width: 2),
+      ),
+    );
+  }
+
   Widget _createForm(StoryChallengeCatalog catalog) {
     final selectedOpponent =
         catalog.opponents.any((item) => item.id == _opponentId)
         ? _opponentId
         : null;
 
+    final opponentField = DropdownButtonFormField<int>(
+      initialValue: selectedOpponent,
+      isExpanded: true,
+      decoration: _fieldDecoration('Tantang siapa?'),
+      hint: const Text('Pilih lawan'),
+      items: catalog.opponents
+          .map(
+            (item) => DropdownMenuItem<int>(
+              value: item.id,
+              child: Text(item.username, overflow: TextOverflow.ellipsis),
+            ),
+          )
+          .toList(),
+      onChanged: _busy
+          ? null
+          : (value) {
+              setState(() => _opponentId = value);
+            },
+    );
+
+    final metricField = DropdownButtonFormField<String>(
+      initialValue: _metric,
+      isExpanded: true,
+      decoration: _fieldDecoration('Adu apa?'),
+      items: const [
+        DropdownMenuItem(
+          value: 'lowest_co2',
+          child: Text('Emisi CO₂ terendah', overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem(
+          value: 'most_scans',
+          child: Text(
+            'Catatan makanan terbanyak',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+      onChanged: _busy
+          ? null
+          : (value) {
+              if (value != null) {
+                setState(() => _metric = value);
+              }
+            },
+    );
+
+    final durationField = DropdownButtonFormField<int>(
+      initialValue: _duration,
+      isExpanded: true,
+      decoration: _fieldDecoration('Durasi'),
+      items: const [
+        DropdownMenuItem(value: 3, child: Text('3 hari')),
+        DropdownMenuItem(value: 7, child: Text('7 hari')),
+      ],
+      onChanged: _busy
+          ? null
+          : (value) {
+              if (value != null) {
+                setState(() => _duration = value);
+              }
+            },
+    );
+
     return _card([
       _label('MULAI DARI TANTANGAN KECIL'),
 
-      const SizedBox(height: 8),
+      const SizedBox(height: 12),
 
       const Text(
         'Buat tantangan',
-        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-      ),
-
-      const SizedBox(height: 16),
-
-      DropdownButtonFormField<int>(
-        initialValue: selectedOpponent,
-        isExpanded: true,
-        decoration: const InputDecoration(
-          labelText: 'Tantang siapa?',
-          border: OutlineInputBorder(),
+        style: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF142C25),
         ),
-        hint: const Text('Pilih lawan'),
-        items: catalog.opponents
-            .map(
-              (item) => DropdownMenuItem<int>(
-                value: item.id,
-                child: Text(item.username),
-              ),
-            )
-            .toList(),
-        onChanged: _busy
-            ? null
-            : (value) {
-                setState(() => _opponentId = value);
-              },
       ),
 
-      const SizedBox(height: 14),
+      const SizedBox(height: 22),
 
-      DropdownButtonFormField<String>(
-        initialValue: _metric,
-        isExpanded: true,
-        decoration: const InputDecoration(
-          labelText: 'Adu apa?',
-          border: OutlineInputBorder(),
-        ),
-        items: const [
-          DropdownMenuItem(
-            value: 'lowest_co2',
-            child: Text('Emisi CO₂ terendah'),
-          ),
-          DropdownMenuItem(
-            value: 'most_scans',
-            child: Text('Catatan makanan terbanyak'),
-          ),
-        ],
-        onChanged: _busy
-            ? null
-            : (value) {
-                if (value != null) {
-                  setState(() => _metric = value);
-                }
-              },
+      LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 760) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: opponentField),
+                const SizedBox(width: 14),
+                Expanded(flex: 3, child: metricField),
+                const SizedBox(width: 14),
+                Expanded(flex: 2, child: durationField),
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              opponentField,
+              const SizedBox(height: 14),
+              metricField,
+              const SizedBox(height: 14),
+              durationField,
+            ],
+          );
+        },
       ),
 
-      const SizedBox(height: 14),
+      const SizedBox(height: 22),
 
-      DropdownButtonFormField<int>(
-        initialValue: _duration,
-        decoration: const InputDecoration(
-          labelText: 'Durasi',
-          border: OutlineInputBorder(),
-        ),
-        items: const [
-          DropdownMenuItem(value: 3, child: Text('3 hari')),
-          DropdownMenuItem(value: 7, child: Text('7 hari')),
-        ],
-        onChanged: _busy
-            ? null
-            : (value) {
-                if (value != null) {
-                  setState(() => _duration = value);
-                }
-              },
-      ),
-
-      const SizedBox(height: 18),
-
-      FilledButton(
+      FilledButton.icon(
         style: FilledButton.styleFrom(
           backgroundColor: _green,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
         ),
         onPressed: _busy || selectedOpponent == null
             ? null
@@ -211,25 +270,49 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
                   csrfToken: catalog.csrfToken,
                 ),
               ),
-        child: Text(_busy ? 'Memproses...' : 'Kirim tantangan'),
+        icon: const Icon(Icons.send_rounded, size: 18),
+        label: Text(
+          _busy ? 'Memproses...' : 'Kirim tantangan',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+
+      const SizedBox(height: 18),
+
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F9F6),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: _teal, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Waktu main dimulai setelah penerima '
+                'menekan Terima.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Color(0xFF52645C),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
 
       const SizedBox(height: 12),
-
-      const Text(
-        'Waktu main dimulai setelah penerima '
-        'menekan Terima.',
-        style: TextStyle(fontSize: 12, color: Color(0xFF52645C), height: 1.5),
-      ),
-
-      const SizedBox(height: 8),
 
       const Text(
         'Satu item tersimpan dihitung sebagai satu '
         'catatan makanan. Emisi memakai total gram CO₂. '
         'Peserta tanpa catatan tidak otomatis menang '
         'melawan peserta yang mencatat makanan.',
-        style: TextStyle(fontSize: 12, color: Color(0xFF52645C), height: 1.5),
+        style: TextStyle(fontSize: 12, color: Color(0xFF52645C), height: 1.6),
       ),
     ]);
   }
@@ -526,43 +609,147 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
           return RefreshIndicator(
             onRefresh: _reload,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
+            color: _teal,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const Text(
-                  'Ajak lawanmu mencatat makanan '
-                  'dengan lebih sadar selama 3 atau 7 hari.',
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Ajak lawanmu mencatat makanan '
+                        'dengan lebih sadar selama 3 atau 7 hari.',
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.6,
+                          color: Color(0xFF52645C),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      _createForm(catalog),
+
+                      const SizedBox(height: 8),
+
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _counter('Menunggu', catalog.pendingCount),
+                            const SizedBox(width: 12),
+                            _counter('Berlangsung', catalog.activeCount),
+                            const SizedBox(width: 12),
+                            _counter('Selesai', catalog.finishedCount),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      const Text(
+                        'Daftar tantangan',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF142C25),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Text(
+                        '${catalog.challenges.length} tantangan',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF52645C),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      if (catalog.challenges.isEmpty)
+                        _card([
+                          const Icon(
+                            Icons.people_outline,
+                            size: 48,
+                            color: _teal,
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          const Text(
+                            'Belum ada tantangan',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Mulai tantangan pertamamu '
+                            'bersama teman!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF52645C)),
+                          ),
+                        ])
+                      else
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final columns = constraints.maxWidth >= 760 ? 2 : 1;
+
+                            const gap = 18.0;
+
+                            final duels = catalog.challenges;
+
+                            return Column(
+                              children: [
+                                for (
+                                  int start = 0;
+                                  start < duels.length;
+                                  start += columns
+                                )
+                                  IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        for (
+                                          int column = 0;
+                                          column < columns;
+                                          column++
+                                        ) ...[
+                                          if (column > 0)
+                                            const SizedBox(width: gap),
+
+                                          Expanded(
+                                            child: start + column < duels.length
+                                                ? _duelCard(
+                                                    duels[start + column],
+                                                    catalog,
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
-
-                const SizedBox(height: 16),
-
-                _createForm(catalog),
-
-                Row(
-                  children: [
-                    _counter('Menunggu', catalog.pendingCount),
-                    const SizedBox(width: 8),
-                    _counter('Berlangsung', catalog.activeCount),
-                    const SizedBox(width: 8),
-                    _counter('Selesai', catalog.finishedCount),
-                  ],
-                ),
-
-                const SizedBox(height: 20),
-
-                if (catalog.challenges.isEmpty)
-                  _card([
-                    const Icon(Icons.people_outline, size: 40, color: _teal),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Belum ada tantangan',
-                      textAlign: TextAlign.center,
-                    ),
-                  ]),
-
-                for (final duel in catalog.challenges) _duelCard(duel, catalog),
-              ],
+              ),
             ),
           );
         },
