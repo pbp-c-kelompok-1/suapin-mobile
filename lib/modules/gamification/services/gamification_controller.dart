@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
@@ -112,11 +111,15 @@ class DashboardController extends ChangeNotifier {
 
   Future<void> deleteBadge(String code) async {
     try {
-      final response = await request.delete(
-        ApiConfig.endpoint('/gamification/api/badges/$code/')
-      );
+      // CookieRequest tidak punya delete(); backend menyediakan hapus lewat POST.
+      final dynamic res = await request
+          .post(
+            ApiConfig.endpoint('/gamification/api/badges/$code/delete/'),
+            {},
+          )
+          .timeout(_timeout);
 
-      if (response.statusCode != 204 && response.statusCode != 200) {
+      if (res is! Map<String, dynamic> || res['success'] != true) {
         _fail('Gagal menghapus lencana');
       }
     } on TimeoutException {

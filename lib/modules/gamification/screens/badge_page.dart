@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
@@ -16,8 +16,6 @@ class BadgesPage extends StatefulWidget {
 }
 
 class _BadgesPageState extends State<BadgesPage> {
-  static const Color _green = Color(0xFF16A34A);
-
   // Urutan entri = urutan di menu (sama dengan versi web).
   static const Map<String, String> _sortOptions = {
     'newest': 'Terbaru',
@@ -420,7 +418,6 @@ class _StaffPanelState extends State<_StaffPanel> {
   String _icon = Parser.iconNames.first;
   String _criteriaType = 'scan_amount';
   bool _submitting = false;
-  String? _deleteCode;
   int _resetCount =
       0; // mengganti key dropdown hapus supaya pilihannya ter-reset
 

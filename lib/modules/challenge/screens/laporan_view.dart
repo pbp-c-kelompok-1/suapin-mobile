@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/challenge_models.dart';
 import '../services/challenge_controller.dart';
@@ -96,7 +96,7 @@ class _WeekCard extends StatelessWidget {
             tween: Tween(begin: 0, end: total),
             duration: const Duration(milliseconds: 900),
             curve: Curves.easeOutCubic,
-            builder: (_, v, __) => Text(fmt1(v), style: fredoka(46, t.text, height: 1)),
+            builder: (_, v, _) => Text(fmt1(v), style: fredoka(46, t.text, height: 1)),
           ),
           const SizedBox(width: 10),
           Text('kg CO\u2082', style: nunito(16, t.text2, w: FontWeight.w800)),
@@ -167,26 +167,105 @@ class _BarChart extends StatefulWidget {
   State<_BarChart> createState() => _BarChartState();
 }
 
-class _BarChartState extends State<_BarChart> {
-  int? _tip;
+class _BarChartState extends State<_BarChart> with TickerProviderStateMixin {
+  // Sama dengan laporan.js / laporan.css di web:
+  //  - tiap batang tumbuh 900ms dengan cubic-bezier(.2,.9,.3,1.15) (sedikit memantul)
+  //  - batang ke-i mulai setelah 80ms + i * 70ms
+  //  - tooltip fade + geser 150ms
+  static const _baseDelayMs = 80;
+  static const _staggerMs = 70;
+  static const _growMs = 900;
+  static const _tipMs = 150;
+  static const _growCurve = Cubic(0.2, 0.9, 0.3, 1.15);
+
+  late final AnimationController _grow = AnimationController(vsync: this);
+  late final AnimationController _tipCtl = AnimationController(vsync: this, duration: const Duration(milliseconds: _tipMs));
+
+  int? _tip; // batang yang tooltipnya sedang tampil
+  int? _lastTip; // tetap dipakai supaya tooltip bisa fade-out
   Timer? _timer;
+  bool _reduce = false;
+  bool _started = false;
+
+  int _totalMs(int n) => _baseDelayMs + math.max(0, n - 1) * _staggerMs + _growMs;
+
+  @override
+  void initState() {
+    super.initState();
+    _grow.duration = Duration(milliseconds: _totalMs(widget.weekly.length));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // padanan prefers-reduced-motion di web
+    _reduce = MediaQuery.of(context).disableAnimations;
+    _tipCtl.duration = _reduce ? Duration.zero : const Duration(milliseconds: _tipMs);
+    if (!_started) {
+      _started = true;
+      _play();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _BarChart old) {
+    super.didUpdateWidget(old);
+    if (!_sameData(old.weekly, widget.weekly) || old.cap != widget.cap) {
+      _grow.duration = Duration(milliseconds: _totalMs(widget.weekly.length));
+      _play(); // data berubah (mis. setelah tarik-untuk-muat-ulang): batang tumbuh lagi
+    }
+  }
+
+  bool _sameData(List<ChWeekBar> a, List<ChWeekBar> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].v != b[i].v || a[i].hasData != b[i].hasData || a[i].future != b[i].future) return false;
+    }
+    return true;
+  }
+
+  void _play() {
+    if (_reduce) {
+      _grow.value = 1;
+    } else {
+      _grow.forward(from: 0);
+    }
+  }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _grow.dispose();
+    _tipCtl.dispose();
     super.dispose();
   }
 
   void _show(int i) {
     _timer?.cancel();
-    setState(() => _tip = i);
+    final changed = _lastTip != i;
+    setState(() {
+      _tip = i;
+      _lastTip = i;
+    });
+    _tipCtl.forward(from: changed ? 0.0 : null);
     _timer = Timer(const Duration(milliseconds: 2200), () {
-      if (mounted) setState(() => _tip = null);
+      if (mounted) _hideNow();
     });
   }
 
   void _hide(int i) {
-    if (_tip == i) setState(() => _tip = null);
+    if (_tip == i) _hideNow();
+  }
+
+  void _hideNow() {
+    _tip = null;
+    _tipCtl.reverse();
+  }
+
+  /// Progres tumbuh batang ke-[i] (0 -> ~1, boleh sedikit melewati 1 karena memantul).
+  double _progress(int i) {
+    final start = (_baseDelayMs + i * _staggerMs) / _totalMs(widget.weekly.length);
+    return Interval(start, 1.0, curve: _growCurve).transform(_grow.value);
   }
 
   @override
@@ -216,20 +295,27 @@ class _BarChartState extends State<_BarChart> {
         final colW = (width - gap * (n - 1)) / n;
 
         Widget? bubble;
-        if (_tip != null && _tip! < n) {
-          final w = weekly[_tip!];
+        final tipIdx = _lastTip;
+        if (tipIdx != null && tipIdx < n) {
+          final w = weekly[tipIdx];
           final msg = tipText(w);
           final est = msg.length * 7.4 + 24;
-          final center = _tip! * (colW + gap) + colW / 2;
+          final center = tipIdx * (colW + gap) + colW / 2;
           final left = (center - est / 2).clamp(0.0, math.max(0.0, width - est)).toDouble();
           bubble = Positioned(
             left: left,
             bottom: 26 + pillarH(w) + 10,
             child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: t.text, borderRadius: BorderRadius.circular(10)),
-                child: Text(msg, style: fredoka(13, t.bg)),
+              child: FadeTransition(
+                opacity: _tipCtl,
+                child: SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero).animate(_tipCtl),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: t.text, borderRadius: BorderRadius.circular(10)),
+                    child: Text(msg, style: fredoka(13, t.bg)),
+                  ),
+                ),
               ),
             ),
           );
@@ -259,24 +345,27 @@ class _BarChartState extends State<_BarChart> {
             right: 0,
             bottom: 0,
             height: chartH,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              for (var i = 0; i < n; i++) ...[
-                if (i > 0) const SizedBox(width: gap),
-                Expanded(
-                  child: MouseRegion(
-                    onEnter: (_) => _show(i),
-                    onExit: (_) => _hide(i),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _show(i),
-                      child: _col(t, weekly[i], best, cap, pillarH(weekly[i])),
+            child: AnimatedBuilder(
+              animation: _grow,
+              builder: (context, _) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (var i = 0; i < n; i++) ...[
+                  if (i > 0) const SizedBox(width: gap),
+                  Expanded(
+                    child: MouseRegion(
+                      onEnter: (_) => _show(i),
+                      onExit: (_) => _hide(i),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _show(i),
+                        child: _col(t, weekly[i], best, cap, pillarH(weekly[i]) * _progress(i)),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ]),
+                ],
+              ]),
+            ),
           ),
-          if (bubble != null) bubble,
+          ?bubble,
         ]);
       }),
     );
@@ -311,7 +400,7 @@ class _BarChartState extends State<_BarChart> {
     return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
       SizedBox(
         width: 44,
-        height: h,
+        height: math.max(0.0, h),
         child: w.hasData
             ? DecoratedBox(decoration: deco)
             : Opacity(opacity: w.future ? 0.45 : 1, child: const InsetBox(radius: 12, depth: 3, blur: 6)),
@@ -592,20 +681,7 @@ class _ProjectionCard extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: (pct / 100).clamp(0.02, 1.0).toDouble()),
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, __) => FractionallySizedBox(
-                  widthFactor: v,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(99),
-                      gradient: LinearGradient(colors: colors),
-                    ),
-                  ),
-                ),
-              ),
+              child: _GrowFill(target: (pct / 100).clamp(0.02, 1.0).toDouble(), colors: colors),
             ),
           ),
         ),
@@ -654,6 +730,57 @@ class _ProjectionCard extends StatelessWidget {
         if (saving) ...[ChIcon('leaf', size: 28, color: t.ok), const SizedBox(width: 12)],
         Expanded(child: Text(text, style: nunito(14, t.text, w: FontWeight.w700, height: 1.45))),
       ]),
+    );
+  }
+}
+
+/// Bar proyeksi: lebar tumbuh dari 0 setelah jeda 150ms, 700ms,
+/// cubic-bezier(.2,.9,.3,1.1) (padanan `.pc-fill` + animateReport() di web).
+class _GrowFill extends StatefulWidget {
+  final double target;
+  final List<Color> colors;
+  const _GrowFill({required this.target, required this.colors});
+
+  @override
+  State<_GrowFill> createState() => _GrowFillState();
+}
+
+class _GrowFillState extends State<_GrowFill> {
+  static const _curve = Cubic(0.2, 0.9, 0.3, 1.1);
+  bool _go = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) setState(() => _go = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: (_go || reduce) ? widget.target : 0),
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 700),
+      curve: _curve,
+      builder: (_, v, _) => FractionallySizedBox(
+        // melewati 1.0 sedikit saat memantul; dijepit supaya tidak keluar dari track
+        widthFactor: v.clamp(0.0, 1.0).toDouble(),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            gradient: LinearGradient(colors: widget.colors),
+          ),
+        ),
+      ),
     );
   }
 }

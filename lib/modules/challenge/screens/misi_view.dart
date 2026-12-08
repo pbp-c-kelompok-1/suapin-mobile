@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/challenge_models.dart';
 import '../services/challenge_controller.dart';
@@ -138,7 +138,7 @@ class MisiView extends StatelessWidget {
                   tween: Tween(begin: 0, end: xpPct),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => FractionallySizedBox(
+                  builder: (_, v, _) => FractionallySizedBox(
                     widthFactor: v.clamp(0.0, 1.0),
                     child: Container(
                       decoration: BoxDecoration(
@@ -240,7 +240,7 @@ class _Ring extends StatelessWidget {
         tween: Tween(begin: 0, end: ratio),
         duration: const Duration(milliseconds: 900),
         curve: Curves.easeOutCubic,
-        builder: (_, v, __) => CustomPaint(
+        builder: (_, v, _) => CustomPaint(
           painter: _RingPainter(v, t),
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -368,7 +368,7 @@ class _QuestCard extends StatelessWidget {
                           tween: Tween(begin: 0, end: q.pct),
                           duration: const Duration(milliseconds: 600),
                           curve: Curves.easeOutBack,
-                          builder: (_, v, __) => FractionallySizedBox(
+                          builder: (_, v, _) => FractionallySizedBox(
                             widthFactor: v.clamp(0.0, 1.0),
                             child: Container(
                               decoration: BoxDecoration(

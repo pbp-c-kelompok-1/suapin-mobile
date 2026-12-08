@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/avatar_meta.dart';
 import '../models/challenge_models.dart';
@@ -188,7 +188,7 @@ class _ProfilViewState extends State<ProfilView> {
               tween: Tween(begin: 0, end: xp > 0 ? math.max(pct, 0.04) : 0.0),
               duration: const Duration(milliseconds: 800),
               curve: Curves.easeOutCubic,
-              builder: (_, v, __) => FractionallySizedBox(
+              builder: (_, v, _) => FractionallySizedBox(
                 widthFactor: v,
                 child: Container(
                   decoration: BoxDecoration(
@@ -211,7 +211,7 @@ class _ProfilViewState extends State<ProfilView> {
           const SizedBox(width: 6),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: _bio,
-            builder: (_, v, __) => Text('${v.text.length}/80', style: nunito(12, t.text2, w: FontWeight.w700)),
+            builder: (_, v, _) => Text('${v.text.length}/80', style: nunito(12, t.text2, w: FontWeight.w700)),
           ),
         ]),
         const SizedBox(height: 6),
