@@ -30,6 +30,93 @@ class FoodItem {
   }
 }
 
+class DetectedFoodItem {
+  final String name;
+  final String nameEn;
+  final double co2Grams;
+  final String confidence;
+  final String servingDescription;
+  final String category;
+  final String analogy;
+
+  DetectedFoodItem({
+    required this.name,
+    this.nameEn = '',
+    required this.co2Grams,
+    this.confidence = 'medium',
+    this.servingDescription = '',
+    this.category = '',
+    this.analogy = '',
+  });
+
+  factory DetectedFoodItem.fromJson(Map<String, dynamic> json) {
+    final co2 = (json['co2_grams'] as num?)?.toDouble() ?? 0.0;
+    return DetectedFoodItem(
+      name: json['name'] as String? ?? 'Makanan',
+      nameEn: json['name_en'] as String? ?? '',
+      co2Grams: co2,
+      confidence: json['confidence'] as String? ?? 'medium',
+      servingDescription: json['serving_description'] as String? ?? '',
+      category: json['category'] as String? ?? '',
+      analogy: json['analogy'] as String? ?? '${(co2 / 200.0).toStringAsFixed(1)} km motor',
+    );
+  }
+
+  Map<String, dynamic> toSaveJson() => {
+        'name': name,
+        'co2_grams': co2Grams,
+      };
+}
+
+class ScanAnalysisResult {
+  final List<DetectedFoodItem> detectedItems;
+  final double totalCo2Grams;
+  final String analogy;
+  final String statusColor;
+  final String statusLabel;
+  final int xpEarned;
+  final String mealType;
+  final String notes;
+  final String alternativeSuggestion;
+  final String rawResponse;
+
+  ScanAnalysisResult({
+    required this.detectedItems,
+    required this.totalCo2Grams,
+    required this.analogy,
+    required this.statusColor,
+    required this.statusLabel,
+    required this.xpEarned,
+    required this.mealType,
+    required this.notes,
+    required this.alternativeSuggestion,
+    required this.rawResponse,
+  });
+
+  factory ScanAnalysisResult.fromJson(Map<String, dynamic> json) {
+    final rawItems = (json['detected_items'] as List?) ?? const [];
+    final items = rawItems
+        .whereType<Map<String, dynamic>>()
+        .map(DetectedFoodItem.fromJson)
+        .toList();
+    final total = (json['total_co2_grams'] as num?)?.toDouble() ??
+        items.fold<double>(0.0, (acc, e) => acc + e.co2Grams);
+    return ScanAnalysisResult(
+      detectedItems: items,
+      totalCo2Grams: total,
+      analogy: json['analogy'] as String? ??
+          'setara berkendara motor ${(total / 200.0).toStringAsFixed(1)} km',
+      statusColor: json['status_color'] as String? ?? 'green',
+      statusLabel: json['status_label'] as String? ?? 'Rendah Karbon',
+      xpEarned: (json['xp_earned'] as num?)?.toInt() ?? (10 + items.length),
+      mealType: json['meal_type'] as String? ?? '',
+      notes: json['notes'] as String? ?? '',
+      alternativeSuggestion: json['alternative_suggestion'] as String? ?? '',
+      rawResponse: json['raw_response'] as String? ?? '',
+    );
+  }
+}
+
 class FoodLogEntry {
   final int id;
   final String username;
@@ -108,9 +195,9 @@ class CarbonBudgetModel {
     return CarbonBudgetModel(
       date: DateTime.now().toIso8601String().split('T').first,
       budgetGrams: 2000.0,
-      usedGrams: 580.0,
-      remainingGrams: 1420.0,
-      percentageUsed: 0.29,
+      usedGrams: 0.0,
+      remainingGrams: 2000.0,
+      percentageUsed: 0.0,
     );
   }
 }
