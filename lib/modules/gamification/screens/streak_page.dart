@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
-import 'package:suapin_mobile/core/config/api_config.dart';
 import 'package:suapin_mobile/modules/challenge/screens/mission_page.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/modules/gamification/models/streak_info.dart';
-import 'package:suapin_mobile/modules/gamification/services/badge_service.dart';
+import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
 class StreakPage extends StatefulWidget {
+  final DashboardController c;
   final VoidCallback? onOpenMissions;
 
-  const StreakPage({super.key, this.onOpenMissions});
+  const StreakPage({super.key, this.onOpenMissions, required this.c});
 
   @override
   State<StreakPage> createState() => _StreakPageState();
@@ -36,89 +34,15 @@ class _StreakPageState extends State<StreakPage> {
     'Min',
   ];
 
-  bool _loading = true;
-  bool _offline = false;
-  GameProfile? _profile;
-  BadgeService? _badgeService;
-  List<BadgeInfo>? _badges;
-  int? _totalBadges;
-
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchData());
   }
-
-  Future<void> _fetchData() async {
-    final request = context.read<CookieRequest>();
-    setState(() => _loading = true);
-    try {
-      final res = await request.get(
-        ApiConfig.endpoint('/gamification/api/user/game_profile/'),
-      );
-
-      _badgeService = BadgeService(request);
-      final badgeRes = await _badgeService!.fetchBadges();
-
-      if (res is! Map<String, dynamic> || res.containsKey('detail')) {
-        throw const FormatException('not logged in');
-      }
-      if (!mounted) return;
-      setState(() {
-        _profile = GameProfile.fromJson(res);
-        _badges = badgeRes.unlocked
-            .where((b) => b.criteriaType == 'streak_duration')
-            .toList();
-        _totalBadges = _badges!.length + badgeRes.locked.where((b) => b.criteriaType == 'streak_duration').length;
-        _offline = false;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _profile = _fallbackProfile;
-        _offline = true;
-        _loading = false;
-      });
-    }
-  }
-
-  static final GameProfile _fallbackProfile = GameProfile.fromJson({
-    'id': 0,
-    'user_id': 0,
-    'username': 'Pejuang Hijau',
-    'scanned_today': false,
-    'level': {
-      'current': 3,
-      'tier': 'Pemula Sadar',
-      'total_xp': 340,
-      'is_max': false,
-      'xp_progress': {'current': 40, 'needed': 100, 'percent': 40},
-      'xp_to_next': 60,
-    },
-    'streak': {
-      'current': 3,
-      'effective': 3,
-      'record': 7,
-      'next_goal': 7,
-      'freezes': 1,
-      'freezes_claimed': 0,
-      'freezes_claims_remaining': 2,
-      'can_claim_freeze': true,
-      'week': {
-        'mon': {'state': 'done', 'is_today': false},
-        'tue': {'state': 'done', 'is_today': false},
-        'wed': {'state': 'freeze', 'is_today': false},
-        'thu': {'state': 'done', 'is_today': true},
-        'fri': {'state': 'empty_day', 'is_today': false},
-        'sat': {'state': 'empty_day', 'is_today': false},
-        'sun': {'state': 'empty_day', 'is_today': false},
-      },
-    },
-  });
 
   @override
   Widget build(BuildContext context) {
+    final c = widget.c;
+
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
@@ -134,30 +58,44 @@ class _StreakPageState extends State<StreakPage> {
           foregroundColor: Colors.black87,
           elevation: 0,
           actions: [
-            IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
+            IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
           ],
         ),
         backgroundColor: const Color(0xFFEAF7F1),
-        body: _loading || _profile == null
+        body: c.loading || c.profile == null
             ? const Center(child: CircularProgressIndicator(color: _green))
             : RefreshIndicator(
-                onRefresh: _fetchData,
+                onRefresh: c.load,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_offline) _buildOfflineBanner(),
-                      _buildHero(_profile!),
+                      _buildHero(c.profile!),
                       const SizedBox(height: 16),
-                      _buildWeekCard(_profile!.streak),
+                      _buildWeekCard(c.profile!.streak),
                       const SizedBox(height: 16),
-                      _buildGoalCard(_profile!.streak),
+                      _buildGoalCard(c.profile!.streak),
                       const SizedBox(height: 16),
-                      _buildFreezeCard(_profile!.streak),
+                      _buildFreezeCard(c.profile!.streak),
                       const SizedBox(height: 16),
-                      _buildBadgesCard(),
+                      _buildBadgesCard(
+                        badges: c.badges
+                            .where((b) => b.criteriaType == 'streak_duration')
+                            .toList(),
+                        total:
+                            c.badges
+                                .where(
+                                  (b) => b.criteriaType == 'streak_duration',
+                                )
+                                .length +
+                            c.lockedBadges
+                                .where(
+                                  (b) => b.criteriaType == 'streak_duration',
+                                )
+                                .length,
+                      ),
                     ],
                   ),
                 ),
@@ -193,20 +131,6 @@ class _StreakPageState extends State<StreakPage> {
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
     ],
-  );
-
-  Widget _buildOfflineBanner() => Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF3D6),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: const Text(
-      'Server belum terhubung, menampilkan data contoh.',
-      style: TextStyle(fontSize: 12),
-    ),
   );
 
   Widget _buildHero(GameProfile p) {
@@ -343,7 +267,7 @@ class _StreakPageState extends State<StreakPage> {
 
   Widget _buildWeekCard(StreakInfo streak) {
     final week = streak.week;
-    final days = week?.days ?? const <DayInfo>[];
+    final days = week.days;
     final done = days.where((d) => d.state == 'done').length;
 
     return Container(
@@ -552,12 +476,16 @@ class _StreakPageState extends State<StreakPage> {
                         kind: ChBtnKind.cta,
                         small: true,
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const MissionPage(),
-                            ),
-                          );
+                          if (widget.onOpenMissions != null) {
+                            widget.onOpenMissions!();
+                          } else {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const MissionPage(),
+                              ),
+                            );
+                          }
                         },
                       ),
                     ),
@@ -571,7 +499,7 @@ class _StreakPageState extends State<StreakPage> {
     );
   }
 
-  Widget _buildBadgesCard() {
+  Widget _buildBadgesCard({required List<BadgeInfo> badges, int total = 0}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -579,10 +507,7 @@ class _StreakPageState extends State<StreakPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader(
-            'Lencana streak',
-            _badges != null ? '${_badges!.length}/$_totalBadges terbuka' : '0/0',
-          ),
+          _sectionHeader('Lencana streak', '${badges.length}/$total terbuka'),
           const SizedBox(height: 16),
           Container(
             width: double.infinity,
@@ -601,19 +526,20 @@ class _StreakPageState extends State<StreakPage> {
                     (constraints.maxWidth - (spacing * (columns - 1))) /
                     columns;
 
-                return _badges != null && _badges!.isNotEmpty ? Wrap(
-                  spacing: spacing,
-                  runSpacing: 20,
-                  alignment: WrapAlignment.start,
-                  children: [
-                    for (final badge in _badges ?? [])
-                      SizedBox(
-                        width: itemWidth,
-                        child: Medal(badge: badge),
-                      ),
-                  ],
-                )
-                : Center(child: Text('Belum ada lencana streak.'));
+                return badges.isNotEmpty
+                    ? Wrap(
+                        spacing: spacing,
+                        runSpacing: 20,
+                        alignment: WrapAlignment.start,
+                        children: [
+                          for (final badge in badges)
+                            SizedBox(
+                              width: itemWidth,
+                              child: Medal(badge: badge),
+                            ),
+                        ],
+                      )
+                    : Center(child: Text('Belum ada lencana streak.'));
               },
             ),
           ),
