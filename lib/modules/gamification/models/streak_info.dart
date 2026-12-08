@@ -66,7 +66,7 @@ class StreakInfo {
       nextGoal: Parser.toInt(json['next_goal']) ?? 0,
       freezes: Parser.toInt(json['freezes']) ?? 0,
       freezeWeekStart: Parser.toDate(json['freeze_week_start']),
-      freezesClaimed: Parser.toInt('freezes_claimed') ?? 0,
+      freezesClaimed: Parser.toInt(json['freezes_claimed']) ?? 0,
       freezeClaimsRemaining:
           Parser.toInt(json['freezes_claims_remaining']) ?? 0,
       canClaimFreeze: Parser.toBool(json['can_claim_freeze']) ?? false,

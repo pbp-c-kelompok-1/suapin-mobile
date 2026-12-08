@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:suapin_mobile/core/config/api_config.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
@@ -18,7 +20,6 @@ class DashboardController extends ChangeNotifier {
   int totalBadges = 0;
   bool loading = true;
   bool badgesFailed = false;
-
 
   String? error;
   bool needsLogin = false;
@@ -107,6 +108,62 @@ class DashboardController extends ChangeNotifier {
       badges = [];
       badgesFailed = true;
     }
+  }
+
+  Future<void> deleteBadge(String code) async {
+    try {
+      final response = await request.delete(
+        ApiConfig.endpoint('/gamification/api/badges/$code/')
+      );
+
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        _fail('Gagal menghapus lencana');
+      }
+    } on TimeoutException {
+      _fail('Server terlalu lama merespons. Coba lagi.');
+    } on FormatException {
+      _fail(
+        'Respons server tidak valid. Server mungkin belum siap, coba lagi.',
+      );
+    } on TypeError {
+      _fail('Format data dari server tidak dikenali.');
+    } catch (_) {
+      _fail('Tidak dapat menghubungi server. Periksa koneksi, lalu coba lagi.');
+    }
+  }
+
+  Future<void> postJson({
+    Map<String, dynamic> data = const {},
+    bool loginRequired = false,
+  }) async {
+    try {
+      final dynamic body = await request.postJson(
+        ApiConfig.endpoint('gamification/api/badges/'),
+        jsonEncode(data),
+      );
+
+      if (body is! Map<String, dynamic>) {
+        _fail('Format data dari server tidak dikenali.');
+      }
+      _throwIfDenied(body, loginRequired);
+      return;
+    } on TimeoutException {
+      _fail('Server terlalu lama merespons. Coba lagi.');
+    } on FormatException {
+      _fail(
+        'Respons server tidak valid. Server mungkin belum siap, coba lagi.',
+      );
+    } on TypeError {
+      _fail('Format data dari server tidak dikenali.');
+    } catch (_) {
+      _fail('Tidak dapat menghubungi server. Periksa koneksi, lalu coba lagi.');
+    }
+  }
+
+  void _throwIfDenied(Map<String, dynamic> body, bool loginRequired) {
+    final detail = body['detail'];
+    if (detail == null || body.containsKey('ok')) return;
+    if (loginRequired) {}
   }
 
   void _fail(String message, {bool needsLogin = false}) {
