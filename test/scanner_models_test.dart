@@ -57,5 +57,38 @@ void main() {
       expect(budget.remainingGrams, 1500.0);
       expect(budget.percentageUsed, 0.25);
     });
+
+    test('ScanAnalysisResult parses AI scan response correctly', () {
+      final json = {
+        'status': true,
+        'detected_items': [
+          {
+            'name': 'Nasi Putih',
+            'co2_grams': 240,
+            'confidence': 'high',
+            'serving_description': '1 porsi sedang',
+          },
+          {
+            'name': 'Tempe Goreng',
+            'co2_grams': 285,
+            'confidence': 'high',
+            'serving_description': '2 potong',
+          },
+        ],
+        'total_co2_grams': 525,
+        'analogy': 'setara berkendara motor 2.6 km',
+        'status_color': 'green',
+        'status_label': 'Rendah Karbon',
+        'xp_earned': 12,
+        'alternative_suggestion': 'Pertahankan pilihan nabati seperti tempe.',
+      };
+
+      final result = ScanAnalysisResult.fromJson(json);
+
+      expect(result.detectedItems.length, 2);
+      expect(result.totalCo2Grams, 525);
+      expect(result.xpEarned, 12);
+      expect(result.statusLabel, 'Rendah Karbon');
+    });
   });
 }

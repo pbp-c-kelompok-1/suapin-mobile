@@ -250,9 +250,12 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
         children: [
           Row(
             children: [
-              Text(
-                isStreak ? '🔥' : '🌱',
-                style: const TextStyle(fontSize: 30),
+              Icon(
+                isStreak
+                    ? Icons.local_fire_department_rounded
+                    : Icons.eco_rounded,
+                size: 32,
+                color: isStreak ? const Color(0xFFEA580C) : _teal,
               ),
               const SizedBox(width: 8),
               Expanded(

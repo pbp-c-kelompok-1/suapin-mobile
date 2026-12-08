@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import '../../../core/config/api_config.dart';
 import '../models/food_models.dart';
@@ -80,37 +83,62 @@ class ScannerService {
     return [];
   }
 
+  Future<ScanAnalysisResult> scanFoodImage({
+    required Uint8List imageBytes,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final url = ApiConfig.endpoint('/scanner/api/scan/');
+    final b64 = base64Encode(imageBytes);
+    final res = await request.postJson(
+      url,
+      jsonEncode({
+        'image_base64': 'data:$mimeType;base64,$b64',
+      }),
+    );
+
+    if (res is Map<String, dynamic> && res['status'] == true) {
+      return ScanAnalysisResult.fromJson(res);
+    }
+
+    final message = (res is Map<String, dynamic> ? res['message'] : null)
+        ?.toString();
+    throw Exception(
+      message ?? 'Gagal menganalisis foto makanan dari server.',
+    );
+  }
+
+  Future<Map<String, dynamic>> saveFoodItems({
+    required List<DetectedFoodItem> items,
+    String notes = '',
+    String rawResponse = '',
+  }) async {
+    final url = ApiConfig.endpoint('/scanner/api/save/');
+    try {
+      final res = await request.postJson(
+        url,
+        jsonEncode({
+          'items': items.map((e) => e.toSaveJson()).toList(),
+          'notes': notes,
+          'raw_response': rawResponse,
+        }),
+      );
+      return res is Map<String, dynamic>
+          ? res
+          : {'status': true, 'message': 'Log berhasil disimpan.'};
+    } catch (e) {
+      return {'status': false, 'message': 'Gagal mencatat makanan: $e'};
+    }
+  }
+
   Future<Map<String, dynamic>> saveFoodLog({
     required String name,
     required double co2Grams,
     String notes = '',
   }) async {
-    final url = ApiConfig.endpoint('/scanner/api/save/');
-    try {
-      final res = await request.post(url, {
-        'name': name,
-        'co2_grams': co2Grams.toString(),
-        'notes': notes,
-      });
-      return res is Map<String, dynamic>
-          ? res
-          : {'status': true, 'message': 'Log berhasil disimpan.'};
-    } catch (e) {
-      // Fallback endpoint jika /scanner/save/
-      try {
-        final fallbackUrl = ApiConfig.endpoint('/scanner/save/');
-        final res = await request.post(fallbackUrl, {
-          'name': name,
-          'co2_grams': co2Grams.toString(),
-          'notes': notes,
-        });
-        return res is Map<String, dynamic>
-            ? res
-            : {'status': true, 'message': 'Log berhasil disimpan.'};
-      } catch (err) {
-        return {'status': false, 'message': 'Gagal mencatat makanan: $err'};
-      }
-    }
+    return saveFoodItems(
+      items: [DetectedFoodItem(name: name, co2Grams: co2Grams)],
+      notes: notes,
+    );
   }
 
   Future<bool> deleteFoodLog(int logId) async {
