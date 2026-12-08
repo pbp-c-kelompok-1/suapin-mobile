@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/challenge_models.dart';
 import '../services/challenge_controller.dart';
@@ -96,7 +96,7 @@ class _WeekCard extends StatelessWidget {
             tween: Tween(begin: 0, end: total),
             duration: const Duration(milliseconds: 900),
             curve: Curves.easeOutCubic,
-            builder: (_, v, __) => Text(fmt1(v), style: fredoka(46, t.text, height: 1)),
+            builder: (_, v, _) => Text(fmt1(v), style: fredoka(46, t.text, height: 1)),
           ),
           const SizedBox(width: 10),
           Text('kg CO\u2082', style: nunito(16, t.text2, w: FontWeight.w800)),
@@ -365,7 +365,7 @@ class _BarChartState extends State<_BarChart> with TickerProviderStateMixin {
               ]),
             ),
           ),
-          if (bubble != null) bubble,
+          ?bubble,
         ]);
       }),
     );
@@ -771,7 +771,7 @@ class _GrowFillState extends State<_GrowFill> {
       tween: Tween(begin: 0, end: (_go || reduce) ? widget.target : 0),
       duration: reduce ? Duration.zero : const Duration(milliseconds: 700),
       curve: _curve,
-      builder: (_, v, __) => FractionallySizedBox(
+      builder: (_, v, _) => FractionallySizedBox(
         // melewati 1.0 sedikit saat memantul; dijepit supaya tidak keluar dari track
         widthFactor: v.clamp(0.0, 1.0).toDouble(),
         child: Container(
