@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/avatar_meta.dart';
 import '../models/challenge_models.dart';
 import '../services/challenge_controller.dart';
+import '../utils/profile_validator.dart';
 import '../ui/ch_common.dart';
 import '../ui/ch_ui.dart';
 
@@ -24,6 +25,8 @@ class _ProfilViewState extends State<ProfilView> {
   final _name = TextEditingController();
   final _bio = TextEditingController();
   bool _saving = false;
+  String? _nameErr;
+  String? _bioErr;
 
   ChallengeData get d => widget.c.data!;
 
@@ -48,6 +51,8 @@ class _ProfilViewState extends State<ProfilView> {
         _tab = avTab(d.user.avatar);
         _name.text = d.user.name;
         _bio.text = d.user.bio;
+        _nameErr = null;
+        _bioErr = null;
         _editing = true;
       });
 
@@ -55,15 +60,30 @@ class _ProfilViewState extends State<ProfilView> {
         _pending = d.user.avatar;
         _name.text = d.user.name;
         _bio.text = d.user.bio;
+        _nameErr = null;
+        _bioErr = null;
         _editing = false;
       });
 
   Future<void> _save() async {
     if (avLocked(_pending, d.game.level)) return;
+    final nameErr = validateName(_name.text);
+    final bioErr = validateBio(_bio.text);
+    if (nameErr != null || bioErr != null) {
+      setState(() {
+        _nameErr = nameErr;
+        _bioErr = bioErr;
+      });
+      chToast(context, nameErr ?? bioErr!, icon: 'alert');
+      return;
+    }
     final avatarChanged = _pending != d.user.avatar;
     setState(() => _saving = true);
-    final name = _name.text.trim().isEmpty ? d.user.name : _name.text.trim();
-    final r = await widget.c.saveProfile(avatar: _pending, name: name, bio: _bio.text.trim());
+    final r = await widget.c.saveProfile(
+      avatar: _pending,
+      name: normalizeText(_name.text),
+      bio: normalizeText(_bio.text),
+    );
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -183,7 +203,8 @@ class _ProfilViewState extends State<ProfilView> {
         const SizedBox(height: 18),
         Text('Nama', style: nunito(13.6, t.text2, w: FontWeight.w800)),
         const SizedBox(height: 6),
-        _field(t, _name, maxLength: 24, lines: 1),
+        _field(t, _name, maxLength: nameMax, lines: 1, error: _nameErr,
+            onChanged: (v) => setState(() => _nameErr = validateName(v))),
         const SizedBox(height: 12),
         Row(children: [
           Text('Bio', style: nunito(13.6, t.text2, w: FontWeight.w800)),
@@ -194,7 +215,8 @@ class _ProfilViewState extends State<ProfilView> {
           ),
         ]),
         const SizedBox(height: 6),
-        _field(t, _bio, maxLength: 80, lines: 2),
+        _field(t, _bio, maxLength: bioMax, lines: 2, error: _bioErr,
+            onChanged: (v) => setState(() => _bioErr = validateBio(v))),
         const SizedBox(height: 12),
         Text(
           _editing
@@ -223,8 +245,9 @@ class _ProfilViewState extends State<ProfilView> {
     );
   }
 
-  Widget _field(ChT t, TextEditingController ctrl, {required int maxLength, required int lines}) {
-    return InsetBox(
+  Widget _field(ChT t, TextEditingController ctrl,
+      {required int maxLength, required int lines, String? error, ValueChanged<String>? onChanged}) {
+    final box = InsetBox(
       radius: 16,
       depth: 3,
       blur: 7,
@@ -235,11 +258,20 @@ class _ProfilViewState extends State<ProfilView> {
         maxLength: maxLength,
         maxLines: lines,
         minLines: lines,
+        onChanged: onChanged,
         style: nunito(15.2, t.text, w: FontWeight.w700),
         cursorColor: t.cta,
         decoration: const InputDecoration(border: InputBorder.none, counterText: '', isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 10)),
       ),
     );
+    if (error == null) return box;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      box,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+        child: Text(error, style: nunito(12.5, ChC.danger, w: FontWeight.w800, height: 1.35)),
+      ),
+    ]);
   }
 
   // ---------- pemilih avatar ----------
