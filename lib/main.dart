@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:suapin_mobile/modules/gamification/dashboard.dart';
+import 'package:suapin_mobile/modules/gamification/screens/dashboard.dart';
 import 'modules/authentication/profile_screen.dart';
 import 'modules/scanner/scanner_screen.dart';
 import 'modules/social/social_screen.dart';
@@ -58,7 +58,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     // Seluruh 6 modul terintegrasi penuh ke dalam aplikasi
     final List<Widget> pages = [
-      DashboardView(onOpenTab: _openTab),
+      DashboardPage(onOpenTab: _openTab),
       const ScannerScreen(),
       const SocialScreen(),
       MissionPage(onOpenTab: _openTab),
@@ -170,17 +170,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 _openTab(4);
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.military_tech, color: Colors.amber),
-              title: const Text('Gamifikasi & Level'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DashboardPage()),
-                );
-              },
-            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.person, color: Colors.grey),
@@ -194,7 +183,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ],
         ),
       ),
-      body: pages[_selectedIndex],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: pages,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _openTab,
@@ -350,12 +342,7 @@ class DashboardView extends StatelessWidget {
               title: 'Gamifikasi & Level',
               subtitle: 'Kumpulkan XP, naikkan level, dan raih lencana',
               color: Colors.amber.shade800,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DashboardPage()),
-                );
-              },
+              tabIndex: 6,
             ),
             _buildModuleCard(
               context,
