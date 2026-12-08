@@ -185,12 +185,14 @@ class FriendItem {
 class PendingRequest {
   final int id; // id Friendship -> dipakai untuk terima / tolak / batal
   final SocialUser user; // "orang satunya"
+  final String createdAgo; // contoh "2 jam lalu"
 
-  const PendingRequest({required this.id, required this.user});
+  const PendingRequest({required this.id, required this.user, this.createdAgo = ''});
 
   factory PendingRequest.fromJson(Map<String, dynamic> json) => PendingRequest(
         id: json['id'] as int,
         user: SocialUser.fromJson(json['user'] as Map<String, dynamic>),
+        createdAgo: json['created_ago'] as String? ?? '',
       );
 }
 
@@ -241,4 +243,218 @@ class ActionResult {
   final String message;
 
   const ActionResult(this.ok, this.message);
+}
+
+// ---------------------------------------------------------------------------
+// Community (peta kantin)
+// ---------------------------------------------------------------------------
+
+/// Satu pin kantin di peta (CanteenPinSerializer).
+class CanteenPin {
+  final int id;
+  final String name;
+  final String faculty;
+  final double lat;
+  final double lng;
+  final int postCount;
+  final int? avgCo2; // null -> belum ada foto
+  final String status; // green / yellow / red / none
+
+  const CanteenPin({
+    required this.id,
+    required this.name,
+    required this.faculty,
+    required this.lat,
+    required this.lng,
+    required this.postCount,
+    required this.avgCo2,
+    required this.status,
+  });
+
+  factory CanteenPin.fromJson(Map<String, dynamic> json) => CanteenPin(
+        id: json['id'] as int,
+        name: json['name'] as String,
+        faculty: json['faculty'] as String? ?? '',
+        lat: _double(json['lat']),
+        lng: _double(json['lng']),
+        postCount: _int(json['post_count']) ?? 0,
+        avgCo2: _int(json['avg_co2']),
+        status: json['status'] as String? ?? 'none',
+      );
+}
+
+/// Respons GET /social/api/community/canteens/.
+class CommunityMapData {
+  final String range;
+  final List<String> faculties;
+  final List<CanteenPin> canteens;
+
+  const CommunityMapData({required this.range, required this.faculties, required this.canteens});
+
+  factory CommunityMapData.fromJson(Map<String, dynamic> json) => CommunityMapData(
+        range: json['range'] as String? ?? 'all',
+        faculties: (json['faculties'] as List).map((f) => f.toString()).toList(),
+        canteens: (json['canteens'] as List)
+            .map((row) => CanteenPin.fromJson(row as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+/// Satu foto makanan di panel kantin (CommunityPostSerializer).
+class CommunityPost {
+  final int id;
+  final String photoUrl;
+  final String foodName;
+  final int? price;
+  final int co2;
+  final String status;
+  final String username;
+  final String timeAgo;
+  final bool isMine; // true -> tampilkan tombol hapus
+
+  const CommunityPost({
+    required this.id,
+    required this.photoUrl,
+    required this.foodName,
+    required this.price,
+    required this.co2,
+    required this.status,
+    required this.username,
+    required this.timeAgo,
+    required this.isMine,
+  });
+
+  factory CommunityPost.fromJson(Map<String, dynamic> json) => CommunityPost(
+        id: json['id'] as int,
+        photoUrl: json['photo_url'] as String? ?? '',
+        foodName: json['food_name'] as String? ?? '',
+        price: _int(json['price']),
+        co2: _int(json['co2']) ?? 0,
+        status: json['status'] as String? ?? 'none',
+        username: json['username'] as String? ?? '',
+        timeAgo: json['time_ago'] as String? ?? '',
+        isMine: json['is_mine'] as bool? ?? false,
+      );
+}
+
+/// Respons `GET /social/api/community/canteens/<id>/posts/` (satu halaman).
+class CanteenPostsPage {
+  final int canteenId;
+  final String canteenName;
+  final String faculty;
+  final int postCount;
+  final int? avgCo2;
+  final int? avgPrice;
+  final List<CommunityPost> posts;
+  final int page;
+  final bool hasMore;
+
+  const CanteenPostsPage({
+    required this.canteenId,
+    required this.canteenName,
+    required this.faculty,
+    required this.postCount,
+    required this.avgCo2,
+    required this.avgPrice,
+    required this.posts,
+    required this.page,
+    required this.hasMore,
+  });
+
+  factory CanteenPostsPage.fromJson(Map<String, dynamic> json) {
+    final canteen = json['canteen'] as Map<String, dynamic>;
+    final summary = json['summary'] as Map<String, dynamic>;
+    return CanteenPostsPage(
+      canteenId: canteen['id'] as int,
+      canteenName: canteen['name'] as String,
+      faculty: canteen['faculty'] as String? ?? '',
+      postCount: _int(summary['post_count']) ?? 0,
+      avgCo2: _int(summary['avg_co2']),
+      avgPrice: _int(summary['avg_price']),
+      posts: (json['posts'] as List)
+          .map((row) => CommunityPost.fromJson(row as Map<String, dynamic>))
+          .toList(),
+      page: _int(json['page']) ?? 1,
+      hasMore: json['has_more'] as bool? ?? false,
+    );
+  }
+}
+
+/// Satu kantin kandidat di hasil "kantin terdekat".
+class NearbyCanteen {
+  final int id;
+  final String name;
+  final String faculty;
+  final int distanceM;
+
+  const NearbyCanteen({required this.id, required this.name, required this.faculty, required this.distanceM});
+
+  factory NearbyCanteen.fromJson(Map<String, dynamic> json) => NearbyCanteen(
+        id: json['id'] as int,
+        name: json['name'] as String,
+        faculty: json['faculty'] as String? ?? '',
+        distanceM: _int(json['distance_m']) ?? 0,
+      );
+}
+
+/// Respons POST /social/api/community/nearest/.
+class NearestResult {
+  final int? recommended; // id kantin yang disarankan, atau null
+  final String reason; // '' | no_canteen | inaccurate | far | ambiguous
+  final List<NearbyCanteen> candidates;
+
+  const NearestResult({required this.recommended, required this.reason, required this.candidates});
+
+  factory NearestResult.fromJson(Map<String, dynamic> json) => NearestResult(
+        recommended: _int(json['recommended']),
+        reason: json['reason'] as String? ?? '',
+        candidates: (json['candidates'] as List? ?? [])
+            .map((row) => NearbyCanteen.fromJson(row as Map<String, dynamic>))
+            .toList(),
+      );
+
+  /// Kalimat penjelasan, sama dengan teks di form "Bagikan ke Community" versi web.
+  String describe() {
+    final names = candidates.take(2).map((c) => '${c.name} (${c.distanceM} m)').join(' dan ');
+    if (recommended != null && candidates.isNotEmpty) {
+      return 'Kamu sepertinya di ${candidates.first.name} (${candidates.first.distanceM} m). Ganti kalau salah.';
+    }
+    switch (reason) {
+      case 'ambiguous':
+        return 'Kamu dekat $names. Pilih salah satu.';
+      case 'far':
+        return 'Kamu sepertinya tidak di kantin. Pilih kantin atau "Lokasi lain".';
+      case 'inaccurate':
+        return 'Lokasi kurang akurat. Pilih kantin secara manual.';
+      case 'no_canteen':
+        return 'Belum ada kantin aktif. Pilih "Lokasi lain".';
+      default:
+        return '';
+    }
+  }
+}
+
+/// Log scan milik user yang bisa dibagikan (ShareableLogSerializer).
+class ShareableLog {
+  final int id;
+  final String name;
+  final double co2Grams;
+  final String timeAgo;
+  final bool shared; // true -> sudah pernah dibagikan, tidak bisa dipilih lagi
+
+  const ShareableLog({
+    required this.id,
+    required this.name,
+    required this.co2Grams,
+    required this.timeAgo,
+    required this.shared,
+  });
+
+  factory ShareableLog.fromJson(Map<String, dynamic> json) => ShareableLog(
+        id: json['id'] as int,
+        name: json['name'] as String? ?? 'Makanan',
+        co2Grams: _double(json['co2_grams']),
+        timeAgo: json['time_ago'] as String? ?? '',
+        shared: json['shared'] as bool? ?? false,
+      );
 }

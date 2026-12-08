@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Wajib untuk APK rilis: tanpa izin ini aplikasi tidak bisa memanggil server Django (PWS). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Modul Social: deteksi kantin terdekat saat membagikan foto ke Community. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
         android:label="suapin_mobile"
         android:name="${applicationName}"
