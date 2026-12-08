@@ -303,7 +303,7 @@ class _DashboardPageState extends State<DashboardPage> {
         mainAxisSpacing: 8,
       ),
       itemBuilder: (context, index) {
-        return Medal(badge: badgesPreview[index]);
+        return Medal(badge: badgesPreview[index], c: _c);
       },
     );
   }

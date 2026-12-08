@@ -2,10 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 
 class Parser {
-  static final Map<String, IconData> _icon = {
+
+    static final Map<String, IconData> _icon = {
     'camera': Icons.camera_alt,
     'flame': Icons.local_fire_department,
+    'leaf': Icons.eco,
+    'trophy': Icons.emoji_events,
+    'star': Icons.star,
+    'target': Icons.track_changes,
+    'gift': Icons.card_giftcard,
+    'bell': Icons.notifications,
+    'check': Icons.check_circle,
+    'chart': Icons.bar_chart,
+    'user': Icons.person,
+    'home': Icons.home,
   };
+
+  static List<String> get iconNames => _icon.keys.toList();
+  
   static final Map<String, BadgeMaterial> _mat = {
     'bronze': BadgeMaterial.bronze,
     'silver': BadgeMaterial.silver,

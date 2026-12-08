@@ -62,44 +62,53 @@ class _StreakPageState extends State<StreakPage> {
           ],
         ),
         backgroundColor: const Color(0xFFEAF7F1),
-        body: c.loading || c.profile == null
-            ? const Center(child: CircularProgressIndicator(color: _green))
-            : RefreshIndicator(
-                onRefresh: c.load,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHero(c.profile!),
-                      const SizedBox(height: 16),
-                      _buildWeekCard(c.profile!.streak),
-                      const SizedBox(height: 16),
-                      _buildGoalCard(c.profile!.streak),
-                      const SizedBox(height: 16),
-                      _buildFreezeCard(c.profile!.streak),
-                      const SizedBox(height: 16),
-                      _buildBadgesCard(
-                        badges: c.badges
-                            .where((b) => b.criteriaType == 'streak_duration')
-                            .toList(),
-                        total:
-                            c.badges
+        body: AnimatedBuilder(
+          animation: c,
+          builder: (context, _) {
+            return c.loading || c.profile == null
+                ? const Center(child: CircularProgressIndicator(color: _green))
+                : RefreshIndicator(
+                    onRefresh: c.load,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildHero(c.profile!),
+                          const SizedBox(height: 16),
+                          _buildWeekCard(c.profile!.streak),
+                          const SizedBox(height: 16),
+                          _buildGoalCard(c.profile!.streak),
+                          const SizedBox(height: 16),
+                          _buildFreezeCard(c.profile!.streak),
+                          const SizedBox(height: 16),
+                          _buildBadgesCard(
+                            badges: c.badges
                                 .where(
                                   (b) => b.criteriaType == 'streak_duration',
                                 )
-                                .length +
-                            c.lockedBadges
-                                .where(
-                                  (b) => b.criteriaType == 'streak_duration',
-                                )
-                                .length,
+                                .toList(),
+                            total:
+                                c.badges
+                                    .where(
+                                      (b) =>
+                                          b.criteriaType == 'streak_duration',
+                                    )
+                                    .length +
+                                c.lockedBadges
+                                    .where(
+                                      (b) =>
+                                          b.criteriaType == 'streak_duration',
+                                    )
+                                    .length,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
+                  );
+          },
+        ),
       ),
     );
   }
@@ -535,7 +544,7 @@ class _StreakPageState extends State<StreakPage> {
                           for (final badge in badges)
                             SizedBox(
                               width: itemWidth,
-                              child: Medal(badge: badge),
+                              child: Medal(badge: badge, c: widget.c),
                             ),
                         ],
                       )
