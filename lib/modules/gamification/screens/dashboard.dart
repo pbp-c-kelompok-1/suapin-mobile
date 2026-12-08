@@ -16,6 +16,9 @@ class DashboardPage extends StatefulWidget {
   final ValueChanged<int>? onOpenTab;
 
   const DashboardPage({super.key, this.onOpenTab});
+  final ValueChanged<int>? onOpenTab;
+
+  const DashboardPage({super.key, this.onOpenTab});
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
