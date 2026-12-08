@@ -1,93 +1,58 @@
-/// Aturan nama tampilan & bio di Profil (modul Challenge).
-///
-/// Dart murni (tanpa Flutter) supaya mudah dites. Aturannya HARUS sama dengan
-/// `challenge/profile_rules.py` di server, karena server adalah penjaga terakhir.
-library;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suapin_mobile/modules/challenge/utils/profile_validator.dart';
 
-const int kNameMax = 24;
-const int kBioMax = 80;
+// Hasil yang diharapkan diambil dari menjalankan challenge/profile_rules.py (versi web),
+// supaya aturan di aplikasi dan di server terbukti sama.
+void main() {
+  group('validateName', () {
+    test('nama biasa lolos', () {
+      expect(validateName('Annisa'), isNull);
+      expect(validateName('Budi Santoso'), isNull);
+    });
 
-/// true  = bio boleh dikosongkan (opsional); kalau diisi tetap harus bermakna.
-/// false = bio wajib diisi.
-const bool kBioOptional = true;
+    test('kosong dan spasi saja', () {
+      expect(validateName('  '), 'Namanya belum diisi nih, isi dulu ya.');
+    });
 
-// Semua jenis spasi (dipakai eksplisit, bukan \s, supaya Dart dan Python sama).
-const String _ws = r'[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]';
-final RegExp _wsRun = RegExp('$_ws+');
+    test('terlalu pendek atau tanpa huruf', () {
+      expect(validateName('A'), 'Namanya kependekan, minimal 2 huruf atau angka ya.');
+      expect(validateName('1'), 'Tambahin minimal satu huruf ya, biar namamu kebaca.');
+      expect(validateName('\u{1F44D}\u{1F44D}'), 'Tambahin minimal satu huruf ya, biar namamu kebaca.');
+    });
 
-// Karakter tak terlihat: kontrol, format (zero-width, bidi override, soft hyphen),
-// private-use, surrogate yatim, belum terdefinisi, + "filler" yang tampak kosong.
-// ZWJ (U+200D) dibiarkan karena dipakai emoji gabungan.
-final RegExp invisibleChars = RegExp(
-  r'(?!\u200d)[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}]|[\u115f\u1160\u3164\uffa0\u2800\u034f]',
-  unicode: true,
-);
+    test('nama yang dipakai sistem, termasuk variasi leet', () {
+      const msg = 'Nama itu dipakai sistem, coba nama lain ya.';
+      expect(validateName('Admin'), msg);
+      expect(validateName('4dm1n'), msg);
+      expect(validateName('Suap.in'), msg);
+    });
 
-final RegExp _letter = RegExp(r'\p{L}', unicode: true);
-final RegExp _alnum = RegExp(r'[\p{L}\p{N}]', unicode: true);
-final RegExp _sameRun = RegExp(r'(.)\1{7}', unicode: true, dotAll: true); // 8+ karakter sama berturut-turut
-final RegExp _markRun = RegExp(r'\p{M}{5,}', unicode: true); // zalgo
-final RegExp _latin = RegExp(r'\p{Script=Latin}', unicode: true);
-final RegExp _lookalike = RegExp(r'[\p{Script=Cyrillic}\p{Script=Greek}]', unicode: true);
-final RegExp _url = RegExp(
-  r'(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|info|link|tk)\b)',
-  caseSensitive: false,
-);
+    test('terlalu panjang, diulang, tanda < >, dan link', () {
+      expect(validateName('x' * 25), 'Nama kepanjangan nih, maksimal 24 karakter ya.');
+      expect(validateName('aaaaaaaa b'), 'Ada karakter yang diulang kebanyakan di Nama. Dikurangi dikit ya.');
+      expect(validateName('Ann<isa>'), 'Nama belum bisa pakai tanda < atau >, ganti yang lain ya.');
+      expect(validateName('www.contoh.com'), 'Nama belum boleh berisi link. Hapus dulu ya.');
+    });
 
-const Set<String> _reserved = {
-  'admin', 'administrator', 'adminsuapin', 'moderator', 'mod', 'staff', 'system',
-  'sistem', 'root', 'support', 'official', 'suapin', 'suapinofficial', 'suapinadmin',
-  'suapinteam', 'null', 'undefined', 'anonymous', 'anonim',
-};
+    test('huruf Kiril yang menyerupai huruf Latin', () {
+      expect(
+        validateName('\u0410nnisa'),
+        'Ada huruf yang mirip tapi dari alfabet lain (misal Kiril). Pakai huruf biasa dulu ya.',
+      );
+    });
+  });
 
-/// Spasi aneh jadi satu spasi biasa, lalu dipangkas. Dipakai sebelum validasi & kirim.
-String normalizeText(String s) => s.replaceAll(_wsRun, ' ').trim();
+  group('validateBio', () {
+    test('kosong boleh, isi biasa lolos', () {
+      expect(validateBio(''), isNull);
+      expect(validateBio('Suka makan sehat'), isNull);
+    });
 
-int _len(String s) => s.runes.length; // hitung code point, sama dengan len() di Python
-
-String _skeleton(String s) {
-  const leet = {'0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', r'$': 's', '!': 'i'};
-  final lower = s.toLowerCase();
-  final b = StringBuffer();
-  for (final r in lower.runes) {
-    final ch = String.fromCharCode(r);
-    b.write(leet[ch] ?? ch);
-  }
-  return b.toString().replaceAll(RegExp(r'[^a-z]'), '');
-}
-
-class ProfileValidator {
-  /// Mengembalikan pesan error, atau null kalau valid. [value] sebaiknya sudah di-normalize.
-  static String? name(String raw) {
-    final s = normalizeText(raw);
-    if (s.isEmpty) return 'Namanya belum diisi nih, isi dulu ya.';
-    final common = _common(s, 'Nama', kNameMax);
-    if (common != null) return common;
-    if (!_letter.hasMatch(s)) return 'Tambahin minimal satu huruf ya, biar namamu kebaca.';
-    if (_alnum.allMatches(s).length < 2) return 'Namanya kependekan, minimal 2 huruf atau angka ya.';
-    if (_latin.hasMatch(s) && _lookalike.hasMatch(s)) {
-      return 'Ada huruf yang mirip tapi dari alfabet lain (misal Kiril). Pakai huruf biasa dulu ya.';
-    }
-    if (_reserved.contains(_skeleton(s))) return 'Nama itu dipakai sistem, coba nama lain ya.';
-    return null;
-  }
-
-  static String? bio(String raw) {
-    final s = normalizeText(raw);
-    if (s.isEmpty) return kBioOptional ? null : 'Bio-nya belum diisi nih, tulis sesuatu ya.';
-    final common = _common(s, 'Bio', kBioMax);
-    if (common != null) return common;
-    if (!_alnum.hasMatch(s)) return 'Bio-nya belum ada huruf atau angkanya. Tulis sesuatu yang kebaca ya.';
-    return null;
-  }
-
-  static String? _common(String s, String label, int max) {
-    if (_len(s) > max) return '$label kepanjangan nih, maksimal $max karakter ya.';
-    if (invisibleChars.hasMatch(s)) return '$label ada karakter yang nggak kelihatan. Coba ketik ulang ya.';
-    if (s.contains('<') || s.contains('>')) return '$label belum bisa pakai tanda < atau >, ganti yang lain ya.';
-    if (_sameRun.hasMatch(s)) return 'Ada karakter yang diulang kebanyakan di $label. Dikurangi dikit ya.';
-    if (_markRun.hasMatch(s)) return 'Tanda aksen di $label kebanyakan, coba disederhanakan ya.';
-    if (_url.hasMatch(s)) return '$label belum boleh berisi link. Hapus dulu ya.';
-    return null;
-  }
+    test('hanya tanda baca, tanda < >, terlalu panjang, link', () {
+      expect(validateBio('!!!'), 'Bio-nya belum ada huruf atau angkanya. Tulis sesuatu yang kebaca ya.');
+      expect(validateBio('<b>hai</b>'), 'Bio belum bisa pakai tanda < atau >, ganti yang lain ya.');
+      expect(validateBio('x' * 81), 'Bio kepanjangan nih, maksimal 80 karakter ya.');
+      expect(validateBio('cek bit.com ya'), 'Bio belum boleh berisi link. Hapus dulu ya.');
+    });
+  });
 }
