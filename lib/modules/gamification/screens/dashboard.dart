@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
-import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
-import 'package:suapin_mobile/core/config/api_config.dart';
 import 'package:suapin_mobile/modules/gamification/screens/badge_page.dart';
+import 'package:suapin_mobile/modules/gamification/screens/landing_page.dart';
 import 'package:suapin_mobile/modules/gamification/screens/level_page.dart';
 import 'package:suapin_mobile/modules/gamification/screens/streak_page.dart';
+import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
@@ -22,99 +22,22 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  static const Color _green = Color(0xFF16A34A);
-  static const Color _darkGreen = Color(0xFF15803D);
+  late final DashboardController _c;
 
-  bool _loading = true;
-  GameProfile? _profile;
-  List<BadgeInfo> _badges = [];
+  static const Color _green = Color(0xFF16A34A);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchData());
+    _c = DashboardController(context.read<CookieRequest>());
+    _c.load();
   }
 
-  Future<void> _fetchData() async {
-    final request = context.read<CookieRequest>();
-    setState(() => _loading = true);
-    try {
-      final pRes = await request.get(
-        ApiConfig.endpoint('/gamification/api/user/game_profile/'),
-      );
-
-      final bRes = await request.get(
-        ApiConfig.endpoint('/gamification/api/user/badges/'),
-      );
-
-      if (pRes is! Map<String, dynamic> || pRes.containsKey('detail')) {
-        throw const FormatException('not logged in');
-      }
-
-      final b = bRes as Map<String, dynamic>;
-      final badges = [
-        for (final x in (b['unlocked'] as List).take(3))
-          BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
-      ];
-
-      if (!mounted) return;
-      setState(() {
-        _profile = GameProfile.fromJson(pRes);
-        _badges = badges;
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _profile = _fallbackProfile;
-        _badges = _fallbackBadges;
-        _loading = false;
-      });
-    }
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
   }
-
-  static final GameProfile _fallbackProfile = GameProfile.fromJson({
-    'id': 0,
-    'user_id': 0,
-    'username': 'Pejuang Hijau',
-    'scanned_today': false,
-    'level': {
-      'current': 3,
-      'tier': 'Penjelajah Pangan',
-      'total_xp': 340,
-      'is_max': false,
-      'next_tier': null,
-      'xp_progress': {'current': 40, 'needed': 100, 'percent': 40},
-      'xp_to_next': 60,
-    },
-    'streak': {
-      'current': 3,
-      'effective': 3,
-      'record': 7,
-      'next_goal': 7,
-      'freezes': 1,
-      'freezes_claimed': 0,
-      'freezes_claims_remaining': 2,
-      'can_claim_freeze': true,
-    },
-  });
-
-  static const List<BadgeInfo> _fallbackBadges = [
-    BadgeInfo(
-      name: 'Scan Pertama',
-      description: 'Melakukan scan makanan pertama kali',
-      unlocked: true,
-      icon: Icons.camera_alt,
-      material: BadgeMaterial.bronze,
-    ),
-    BadgeInfo(
-      name: 'Hemat Karbon',
-      description: 'Makan di bawah 1kg CO2 dalam sehari',
-      unlocked: true,
-      icon: Icons.fastfood_rounded,
-      material: BadgeMaterial.silver,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -123,58 +46,72 @@ class _DashboardPageState extends State<DashboardPage> {
         textTheme: Theme.of(context).textTheme
             .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
       ),
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'Gamifikasi & Level',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
-          elevation: 0,
-          actions: [
-            IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchData),
-          ],
-        ),
-        backgroundColor: const Color(0xFFEAF7F1),
-        body: _loading || _profile == null
-            ? const Center(child: CircularProgressIndicator())
-            : RefreshIndicator(
-                onRefresh: _fetchData,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GestureDetector(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const LevelPage()),
-                        ),
-                        child: _buildProfileCard(_profile!),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildStreakStats(_profile!),
-                      const SizedBox(height: 24),
-                      ListTile(
-                        title: const Text('Lencana Terbaru'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const BadgesPage(),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _buildBadgesGrid(),
-                    ],
-                  ),
-                ),
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final profile = _c.profile;
+
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text(
+                'Dashboard',
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black87,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _c.loading ? null : () => _c.load(),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFFEAF7F1),
+            body: _c.loading || profile == null
+                ? _c.error != null
+                      ? LandingPage(onRefresh: _c.load, onAuthReturn: _c.load)
+                      : const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: () => _c.load(silent: true),
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => LevelPage(c: _c),
+                              ),
+                            ),
+                            child: _buildProfileCard(profile),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildStreakStats(profile),
+                          const SizedBox(height: 24),
+                          ListTile(
+                            title: const Text('Lencana Terbaru'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BadgesPage(c: _c),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          _buildBadgesGrid(),
+                        ],
+                      ),
+                    ),
+                  ),
+          );
+        },
       ),
     );
   }
@@ -275,6 +212,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Navigator.pop(context);
               widget.onOpenTab?.call(3);
             },
+            c: _c,
           ),
         ),
       ),
@@ -344,41 +282,31 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildBadgesGrid() {
-    if (_badges.isEmpty) {
+    if (_c.badges.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(24),
         alignment: Alignment.center,
         child: Text(
-          'Belum ada lencana.',
+          _c.badgesFailed ? 'Lencana gagal dimuat.' : 'Belum ada lencana.',
           style: TextStyle(color: Colors.grey.shade600),
         ),
       );
     }
 
+    final badgesPreview = _c.badges.take(3).toList();
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: _badges.length,
+      itemCount: badgesPreview.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3, // 3 items per row
-        mainAxisSpacing: 8, // Taller cards
+        crossAxisCount: 3,
+        mainAxisSpacing: 8,
       ),
       itemBuilder: (context, index) {
-        final b = _badges[index];
-        return Medal(badge: b);
+        return Medal(badge: badgesPreview[index]);
       },
     );
   }
 
-  Widget _errorView(BuildContext context, ChT t) {
-    return ListView(padding: const EdgeInsets.all(24), children: [
-      const SizedBox(height: 40),
-      EmptyCard(
-        pose: 'bingung',
-        title: 'Belum bisa memuat data',
-        text: _c.error ?? 'Periksa koneksi dan pastikan kamu sudah masuk (login).',
-        actions: [ChunkyButton(label: 'Coba lagi', kind: ChBtnKind.ok, onPressed: _c.load)],
-      ),
-    ]);
-  }
 }

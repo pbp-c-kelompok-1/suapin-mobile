@@ -58,13 +58,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     // Seluruh 6 modul terintegrasi penuh ke dalam aplikasi
     final List<Widget> pages = [
-      DashboardView(onOpenTab: _openTab),
+      DashboardPage(onOpenTab: _openTab),
       const ScannerScreen(),
       const SocialScreen(),
       MissionPage(onOpenTab: _openTab),
       const StoryScreen(),
       const ProfileScreen(),
-      DashboardPage(onOpenTab: _openTab),
     ];
 
     return Scaffold(
@@ -181,15 +180,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 _openTab(5);
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.military_tech, color: Colors.amber),
-              title: const Text('Gamifikasi & Level'),
-              selected: _selectedIndex == 6,
-              onTap: () {
-                Navigator.pop(context);
-               _openTab(6);
-              },
-            ),
           ],
         ),
       ),
@@ -231,11 +221,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profil',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.military_tech_outlined),
-            selectedIcon: Icon(Icons.military_tech),
-            label: 'Streak & Level',
           ),
         ],
       ),

@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
-import 'package:suapin_mobile/modules/gamification/services/badge_service.dart';
+import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 
 /// Halaman koleksi lencana: cari, filter, urutkan, lencana terbuka vs terkunci,
 /// dan form tambah/hapus lencana untuk staff. Mengikuti badges.html di versi web.
 class BadgesPage extends StatefulWidget {
-  const BadgesPage({super.key});
+  final DashboardController c;
+  const BadgesPage({super.key, required this.c});
 
   @override
   State<BadgesPage> createState() => _BadgesPageState();
@@ -33,13 +32,7 @@ class _BadgesPageState extends State<BadgesPage> {
     'scan_amount': 'Scan',
   };
 
-  late final BadgeService _service;
   final TextEditingController _search = TextEditingController();
-
-  bool _loading = true;
-  BadgeApiException? _error;
-  List<BadgeInfo> _unlocked = [];
-  List<BadgeInfo> _locked = [];
 
   String _sort = 'rarity-desc';
   String _filter = 'all';
@@ -48,34 +41,12 @@ class _BadgesPageState extends State<BadgesPage> {
   @override
   void initState() {
     super.initState();
-    _service = BadgeService(context.read<CookieRequest>());
-    _load();
   }
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
-  }
-
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _loading = true);
-    try {
-      final catalog = await _service.fetchBadges();
-      if (!mounted) return;
-      setState(() {
-        _unlocked = catalog.unlocked;
-        _locked = catalog.locked;
-        _error = null;
-        _loading = false;
-      });
-    } on BadgeApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
-    }
   }
 
   bool get _hasFilter => _query.trim().isNotEmpty || _filter != 'all';
@@ -120,6 +91,8 @@ class _BadgesPageState extends State<BadgesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = widget.c;
+
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
@@ -135,60 +108,34 @@ class _BadgesPageState extends State<BadgesPage> {
           foregroundColor: Colors.black87,
           elevation: 0,
           actions: [
-            IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
+            IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
           ],
         ),
         backgroundColor: const Color(0xFFEAF7F1),
-        body: _loading
+        body: c.loading
             ? const Center(child: CircularProgressIndicator(color: _green))
             : RefreshIndicator(
-                onRefresh: _load,
-                child: _error != null ? _buildError(_error!) : _buildContent(),
+                onRefresh: c.load,
+                child: c.error != null
+                    ? const Center(
+                        child: CircularProgressIndicator(color: _green),
+                      )
+                    : _buildContent(
+                        badges: c.badges,
+                        lockedBadges: c.lockedBadges,
+                      ),
               ),
       ),
     );
   }
 
-  Widget _buildError(BadgeApiException error) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(24),
-      children: [
-        const SizedBox(height: 48),
-        Icon(
-          error.needsLogin ? Icons.lock_outline : Icons.cloud_off_outlined,
-          size: 56,
-          color: _green,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          error.needsLogin ? 'Masuk dulu' : 'Lencana gagal dimuat',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          error.message,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey.shade600),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: _green),
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Coba lagi'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildContent() {
-    final total = _unlocked.length + _locked.length;
-    final unlocked = _visible(_unlocked, unlocked: true);
-    final locked = _visible(_locked, unlocked: false);
+  Widget _buildContent({
+    required List<BadgeInfo> badges,
+    required List<BadgeInfo> lockedBadges,
+  }) {
+    final total = badges.length + lockedBadges.length;
+    final unlocked = _visible(badges, unlocked: true);
+    final locked = _visible(lockedBadges, unlocked: false);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -208,7 +155,7 @@ class _BadgesPageState extends State<BadgesPage> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                '${_unlocked.length}/$total dimiliki',
+                '${badges.length}/$total dimiliki',
                 style: const TextStyle(
                   color: Color(0xFF166534),
                   fontSize: 12,
