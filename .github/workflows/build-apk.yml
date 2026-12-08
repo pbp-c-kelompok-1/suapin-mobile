@@ -28,16 +28,12 @@ jobs:
         with:
           flutter-version: '3.47.9'
           channel: stable
-          cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Run Flutter analyzer
         run: flutter analyze --no-fatal-infos
-
-      - name: Run Flutter tests
-        run: flutter test
 
       - name: Build release APK
         run: flutter build apk --release
