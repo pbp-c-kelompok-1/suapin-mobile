@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Design system" kecil modul Social, disalin dari CSS situs web Suap.in
 /// (challenge/static/challenge/css/tokens.css + laporan.css) supaya tampilan mobile
