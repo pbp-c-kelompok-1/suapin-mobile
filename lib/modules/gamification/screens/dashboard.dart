@@ -14,10 +14,6 @@ import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
 class DashboardPage extends StatefulWidget {
   final ValueChanged<int>? onOpenTab;
-
-  const DashboardPage({super.key, this.onOpenTab});
-  final ValueChanged<int>? onOpenTab;
-
   const DashboardPage({super.key, this.onOpenTab});
 
   @override
@@ -311,5 +307,4 @@ class _DashboardPageState extends State<DashboardPage> {
       },
     );
   }
-
 }
