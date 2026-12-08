@@ -77,79 +77,163 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
 
   Widget _stat(String label, int value) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFF1F9F6),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12)),
-          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF52645C),
+            ),
+          ),
+          const SizedBox(height: 10),
           Text(
             '$value',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF142C25),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _summary(StoryRewardCatalog catalog) {
-    return Card(
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
       color: Colors.white,
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'SETIAP LANGKAH BERARTI',
-              style: TextStyle(
-                color: _teal,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-              ),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: const Color(0xFFDCEAE3)),
+      boxShadow: [
+        BoxShadow(
+          color: _teal.withValues(alpha: 0.12),
+          blurRadius: 18,
+          offset: const Offset(5, 8),
+        ),
+        const BoxShadow(
+          color: Colors.white,
+          blurRadius: 12,
+          offset: Offset(-4, -4),
+        ),
+      ],
+    );
+  }
+
+  Widget _summary(StoryRewardCatalog catalog) {
+    return Container(
+      decoration: _cardDecoration(),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'SETIAP LANGKAH BERARTI',
+            style: TextStyle(
+              color: _teal,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
             ),
+          ),
 
-            const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-            const Text(
-              'Perjalananmu, pencapaianmu.',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          const Text(
+            'Perjalananmu, pencapaianmu.',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF142C25),
             ),
+          ),
 
-            const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
-            const Text(
-              'Hadiah yang terbuka tetap tersimpan, '
-              'meskipun streak-mu terputus.',
+          const Text(
+            'Hadiah yang terbuka tetap tersimpan, '
+            'meskipun streak-mu terputus.',
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.5,
+              color: Color(0xFF52645C),
             ),
+          ),
 
-            const SizedBox(height: 16),
+          const SizedBox(height: 24),
 
-            Row(
-              children: [
-                Expanded(child: _stat('Level', catalog.level)),
-                const SizedBox(width: 10),
-                Expanded(child: _stat('Siap diklaim', catalog.availableCount)),
-              ],
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stats = [
+                _stat('Level', catalog.level),
+                _stat('Siap diklaim', catalog.availableCount),
+                _stat('Sudah diklaim', catalog.claimedCount),
+                _stat('Total XP', catalog.totalXp),
+              ];
 
-            const SizedBox(height: 10),
+              final columns = constraints.maxWidth >= 700 ? 4 : 2;
 
-            Row(
-              children: [
-                Expanded(child: _stat('Sudah diklaim', catalog.claimedCount)),
-                const SizedBox(width: 10),
-                Expanded(child: _stat('Total XP', catalog.totalXp)),
-              ],
-            ),
-          ],
+              const gap = 12.0;
+
+              final itemWidth =
+                  (constraints.maxWidth - (columns - 1) * gap) / columns;
+
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final stat in stats)
+                    SizedBox(width: itemWidth, child: stat),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusBadge(StoryReward reward) {
+    final status = reward.isClaimed
+        ? 'Sudah diklaim'
+        : reward.isAvailable
+        ? 'Siap diklaim'
+        : 'Belum terbuka';
+
+    final color = reward.isClaimed
+        ? _green
+        : reward.isAvailable
+        ? _teal
+        : const Color(0xFF52645C);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: reward.isClaimed || reward.isAvailable
+            ? _mint
+            : const Color(0xFFF7FAF8),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: _teal.withValues(alpha: 0.10),
+            blurRadius: 8,
+            offset: const Offset(2, 4),
+          ),
+        ],
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -158,126 +242,216 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
   Widget _rewardCard(StoryReward reward, StoryRewardCatalog catalog) {
     final isStreak = reward.kind == 'streak';
 
-    final status = reward.isClaimed
-        ? 'Sudah diklaim'
-        : reward.isAvailable
-        ? 'Siap diklaim'
-        : 'Belum terbuka';
-
-    return Card(
-      color: Colors.white,
-      elevation: 3,
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  isStreak ? '🔥' : '🌱',
-                  style: const TextStyle(fontSize: 30),
-                ),
-                const Spacer(),
-                Chip(
-                  label: Text(status),
-                  backgroundColor: reward.isAvailable ? _mint : Colors.white,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            Text(
-              isStreak
-                  ? 'STREAK ${reward.target} HARI'
-                  : 'LEVEL ${reward.target}',
-              style: const TextStyle(
-                color: _teal,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-                letterSpacing: 1,
+    return Container(
+      decoration: _cardDecoration(),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                isStreak ? '🔥' : '🌱',
+                style: const TextStyle(fontSize: 30),
               ),
-            ),
-
-            const SizedBox(height: 8),
-
-            Text(
-              reward.title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            Text(
-              isStreak
-                  ? 'Raih rekor streak '
-                        '${reward.target} hari untuk '
-                        'membuka hadiah ini.'
-                  : 'Capai Level ${reward.target} '
-                        'untuk membuka hadiah ini.',
-            ),
-
-            const SizedBox(height: 14),
-
-            Text(
-              '+${reward.xp} XP',
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-                color: _teal,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _statusBadge(reward),
+                ),
               ),
-            ),
+            ],
+          ),
 
-            const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
-            LinearProgressIndicator(
-              value: reward.progress,
+          Text(
+            isStreak
+                ? 'STREAK ${reward.target} HARI'
+                : 'LEVEL ${reward.target}',
+            style: const TextStyle(
               color: _teal,
-              backgroundColor: _mint,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(10),
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              letterSpacing: 1.2,
             ),
+          ),
 
-            const SizedBox(height: 10),
+          const SizedBox(height: 10),
 
-            Text(
-              '${reward.label}: '
-              '${reward.current} / ${reward.target}',
+          Text(
+            reward.title,
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF142C25),
             ),
+          ),
 
-            const SizedBox(height: 14),
+          const SizedBox(height: 10),
 
-            if (reward.isAvailable)
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: _green),
-                  onPressed: _claiming ? null : () => _claim(reward, catalog),
-                  icon: const Icon(Icons.card_giftcard),
-                  label: Text(
-                    _claiming ? 'Memproses...' : 'Klaim +${reward.xp} XP',
+          Text(
+            isStreak
+                ? 'Raih rekor streak ${reward.target} hari '
+                      'untuk membuka hadiah ini.'
+                : 'Capai Level ${reward.target} '
+                      'untuk membuka hadiah ini.',
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.5,
+              color: Color(0xFF52645C),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          const Spacer(),
+
+          Text(
+            '+${reward.xp} XP',
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: _teal,
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          LinearProgressIndicator(
+            value: reward.progress.clamp(0.0, 1.0).toDouble(),
+            color: _teal,
+            backgroundColor: _mint,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(20),
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            '${reward.label}: '
+            '${reward.current} / ${reward.target}',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF52645C),
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          if (reward.isClaimed)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _mint,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_rounded, color: _green, size: 18),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Hadiah sudah diklaim',
+                      style: TextStyle(
+                        color: _green,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (reward.isAvailable)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _green,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                    horizontal: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-              )
-            else if (reward.isClaimed)
-              const Row(
-                children: [
-                  Icon(Icons.check_circle, color: _green),
-                  SizedBox(width: 8),
-                  Text('Hadiah sudah diklaim'),
-                ],
-              )
-            else
-              const Text(
-                'Teruskan progresmu untuk membuka hadiah.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF52645C)),
+                onPressed: _claiming || reward.id == null
+                    ? null
+                    : () => _claim(reward, catalog),
+                icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+                label: Text(
+                  _claiming ? 'Memproses...' : 'Klaim +${reward.xp} XP',
+                ),
               ),
-          ],
-        ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F3),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Text(
+                'Teruskan progresmu untuk membuka hadiah.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: Color(0xFF52645C),
+                ),
+              ),
+            ),
+        ],
       ),
+    );
+  }
+
+  Widget _rewardGrid(StoryRewardCatalog catalog) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+
+        final columns = width >= 900
+            ? 3
+            : width >= 600
+            ? 2
+            : 1;
+
+        const gap = 18.0;
+
+        final rewards = catalog.milestones;
+
+        return Column(
+          children: [
+            for (int start = 0; start < rewards.length; start += columns) ...[
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (int column = 0; column < columns; column++) ...[
+                      if (column > 0) const SizedBox(width: gap),
+
+                      Expanded(
+                        child: start + column < rewards.length
+                            ? _rewardCard(rewards[start + column], catalog)
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: gap),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -292,14 +466,16 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
           IconButton(
             onPressed: _claiming ? null : _reload,
             icon: const Icon(Icons.refresh),
+            tooltip: 'Muat ulang reward',
           ),
         ],
       ),
+
       body: FutureBuilder<StoryRewardCatalog>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator(color: _teal));
           }
 
           if (snapshot.hasError || !snapshot.hasData) {
@@ -314,19 +490,25 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
                       size: 48,
                       color: _teal,
                     ),
+
                     const SizedBox(height: 16),
+
                     const Text(
                       'Reward gagal dimuat',
                       style: TextStyle(fontSize: 20),
                     ),
+
                     const SizedBox(height: 8),
+
                     Text(
                       snapshot.error is StoryApiException
                           ? snapshot.error.toString()
                           : 'Respons reward belum sesuai.',
                       textAlign: TextAlign.center,
                     ),
+
                     const SizedBox(height: 16),
+
                     FilledButton(
                       onPressed: _reload,
                       child: const Text('Coba lagi'),
@@ -341,40 +523,69 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
 
           return RefreshIndicator(
             onRefresh: _reload,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
+            color: _teal,
+            child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const Text(
-                  'Langkah kecilmu layak dirayakan. '
-                  'Buka hadiah lewat level dan '
-                  'kebiasaan yang terus tumbuh.',
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Langkah kecilmu layak dirayakan. '
+                        'Buka hadiah lewat level dan '
+                        'kebiasaan yang terus tumbuh.',
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.6,
+                          color: Color(0xFF52645C),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      _summary(catalog),
+
+                      const SizedBox(height: 30),
+
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          const Text(
+                            'Koleksi milestone',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF142C25),
+                            ),
+                          ),
+
+                          Text(
+                            '${catalog.earnedCount} dari '
+                            '${catalog.milestones.length} '
+                            'milestone tercapai',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF52645C),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _rewardGrid(catalog),
+
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
-
-                const SizedBox(height: 16),
-
-                _summary(catalog),
-
-                const SizedBox(height: 20),
-
-                const Text(
-                  'Koleksi milestone',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-
-                const SizedBox(height: 6),
-
-                Text(
-                  '${catalog.earnedCount} dari '
-                  '${catalog.milestones.length} '
-                  'milestone tercapai',
-                ),
-
-                const SizedBox(height: 16),
-
-                for (final reward in catalog.milestones)
-                  _rewardCard(reward, catalog),
-              ],
+              ),
             ),
           );
         },
