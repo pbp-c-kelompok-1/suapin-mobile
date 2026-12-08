@@ -4,6 +4,7 @@ import 'package:suapin_mobile/main.dart';
 void main() {
   testWidgets('SuapinApp smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const SuapinApp());
-    expect(find.text('Suap.in'), findsOneWidget);
+    expect(find.byType(MainNavigationScreen), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
   });
 }
