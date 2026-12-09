@@ -6,6 +6,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
+
 import 'models/food_models.dart';
 import 'services/scanner_service.dart';
 
@@ -187,14 +188,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
     if (success) {
       setState(() {
         _logs.removeWhere((l) => l.id == entry.id);
-        final newUsed = (_budget.usedGrams - entry.co2Grams).clamp(0.0, _budget.budgetGrams * 2);
-        final newRem = (_budget.budgetGrams - newUsed).clamp(0.0, _budget.budgetGrams);
+        final newUsed = (_budget.usedGrams - entry.co2Grams).clamp(
+          0.0,
+          _budget.budgetGrams * 2,
+        );
+        final newRem = (_budget.budgetGrams - newUsed).clamp(
+          0.0,
+          _budget.budgetGrams,
+        );
         _budget = CarbonBudgetModel(
           date: _budget.date,
           budgetGrams: _budget.budgetGrams,
           usedGrams: newUsed,
           remainingGrams: newRem,
-          percentageUsed: _budget.budgetGrams > 0 ? (newUsed / _budget.budgetGrams) : 0,
+          percentageUsed: _budget.budgetGrams > 0
+              ? (newUsed / _budget.budgetGrams)
+              : 0,
         );
       });
       messenger.showSnackBar(
@@ -212,6 +221,122 @@ class _ScannerScreenState extends State<ScannerScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _editLog(FoodLogEntry entry) async {
+    final t = ChScope.of(context);
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController(text: entry.foodName);
+    final co2Controller = TextEditingController(
+      text: entry.co2Grams % 1 == 0
+          ? entry.co2Grams.toInt().toString()
+          : entry.co2Grams.toString(),
+    );
+    final notesController = TextEditingController(text: entry.notes);
+
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: t.surface,
+        title: Text('Edit catatan makanan', style: fredoka(20, t.text)),
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nameController,
+                    maxLength: 200,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama makanan',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Nama makanan wajib diisi.'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: co2Controller,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Emisi CO₂ (gram)',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      final amount = double.tryParse(value?.trim() ?? '');
+                      if (amount == null || amount < 1 || amount > 50000) {
+                        return 'Isi angka antara 1–50.000 gram.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: notesController,
+                    maxLength: 2000,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Catatan (opsional)',
+                      border: OutlineInputBorder(),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('Batal', style: TextStyle(color: t.text2)),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldSave == true && mounted) {
+      final service = ScannerService(context.read<CookieRequest>());
+      final result = await service.updateFoodLog(
+        logId: entry.id,
+        name: nameController.text.trim(),
+        co2Grams: double.parse(co2Controller.text.trim()),
+        notes: notesController.text.trim(),
+      );
+      if (!mounted) return;
+      if (result['status'] == true) {
+        await _loadData(silent: true);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message']?.toString() ?? 'Gagal memperbarui log makanan.',
+          ),
+          backgroundColor: result['status'] == true ? ChC.green500 : ChC.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    nameController.dispose();
+    co2Controller.dispose();
+    notesController.dispose();
   }
 
   void _showManualModal(BuildContext context) {
@@ -243,7 +368,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
               chConfetti(this.context, n: 65);
               messenger.showSnackBar(
                 SnackBar(
-                  content: Text('$name berhasil dicatat! (+${co2.toInt()}g CO2)'),
+                  content: Text(
+                    '$name berhasil dicatat! (+${co2.toInt()}g CO2)',
+                  ),
                   backgroundColor: ChC.green500,
                   behavior: SnackBarBehavior.floating,
                 ),
@@ -270,10 +397,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final isLoggedIn = context.watch<CookieRequest>().loggedIn;
     final budget = isLoggedIn ? _budget : CarbonBudgetModel.fallback();
     final logs = isLoggedIn ? _logs : const <FoodLogEntry>[];
-    final progress = (budget.budgetGrams > 0
-            ? (budget.usedGrams / budget.budgetGrams)
-            : 0.0)
-        .clamp(0.0, 1.0);
+    final progress =
+        (budget.budgetGrams > 0 ? (budget.usedGrams / budget.budgetGrams) : 0.0)
+            .clamp(0.0, 1.0);
     final remaining = budget.remainingGrams;
 
     return Scaffold(
@@ -313,10 +439,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   children: [
                     const Mascot(pose: 'memindai', size: 108),
                     const SizedBox(height: 12),
-                    Text(
-                      'Pindai Makanan Anda',
-                      style: fredoka(22, t.text),
-                    ),
+                    Text('Pindai Makanan Anda', style: fredoka(22, t.text)),
                     const SizedBox(height: 6),
                     Text(
                       'Ambil foto atau pilih dari galeri untuk mendeteksi makanan dan menghitung emisi karbonnya secara otomatis.',
@@ -340,7 +463,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               kind: ChBtnKind.ok,
                               small: true,
                               icon: 'scan',
-                              onPressed: () => _pickAndScanImage(ImageSource.camera),
+                              onPressed: () =>
+                                  _pickAndScanImage(ImageSource.camera),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -349,7 +473,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               label: 'Galeri',
                               kind: ChBtnKind.cta,
                               small: true,
-                              onPressed: () => _pickAndScanImage(ImageSource.gallery),
+                              onPressed: () =>
+                                  _pickAndScanImage(ImageSource.gallery),
                             ),
                           ),
                         ],
@@ -381,7 +506,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Anggaran Karbon Hari Ini', style: fredoka(17, t.text)),
+                        Text(
+                          'Anggaran Karbon Hari Ini',
+                          style: fredoka(17, t.text),
+                        ),
                         Text(
                           '${budget.usedGrams.toInt()} / ${budget.budgetGrams.toInt()} g CO2',
                           style: nunito(13, t.text2, w: FontWeight.w800),
@@ -437,7 +565,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(Icons.lock_outline_rounded, size: 38, color: ChC.teal600),
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 38,
+                          color: ChC.teal600,
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           'Kamu belum masuk akun',
@@ -456,7 +588,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
               else if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator(color: ChC.teal500)),
+                  child: Center(
+                    child: CircularProgressIndicator(color: ChC.teal500),
+                  ),
                 )
               else if (logs.isEmpty)
                 Raise(
@@ -466,7 +600,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(Icons.restaurant_outlined, size: 40, color: t.text2),
+                        Icon(
+                          Icons.restaurant_outlined,
+                          size: 40,
+                          color: t.text2,
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           'Belum ada catatan makanan hari ini.',
@@ -486,13 +624,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: logs.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final log = logs[index];
                     return Raise(
                       radius: 20,
                       depth: 4,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       child: Row(
                         children: [
                           Container(
@@ -502,14 +644,24 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               color: ChC.green50,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(Icons.eco_rounded, color: ChC.green600),
+                            child: const Icon(
+                              Icons.eco_rounded,
+                              color: ChC.green600,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(log.foodName, style: nunito(14.5, t.text, w: FontWeight.w800)),
+                                Text(
+                                  log.foodName,
+                                  style: nunito(
+                                    14.5,
+                                    t.text,
+                                    w: FontWeight.w800,
+                                  ),
+                                ),
                                 const SizedBox(height: 2),
                                 Text(
                                   '${log.scannedAt.hour.toString().padLeft(2, '0')}:${log.scannedAt.minute.toString().padLeft(2, '0')} • ~ ${log.analogy}',
@@ -526,7 +678,20 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             ),
                           ),
                           IconButton(
-                            icon: Icon(Icons.delete_outline_rounded, size: 20, color: t.text2),
+                            tooltip: 'Edit catatan',
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              size: 20,
+                              color: t.text2,
+                            ),
+                            onPressed: () => _editLog(log),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: t.text2,
+                            ),
                             onPressed: () => _deleteLog(log),
                           ),
                         ],
@@ -605,14 +770,23 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Total: ${result.totalCo2Grams.toInt()} g CO2', style: fredoka(18, t.text)),
+                      Text(
+                        'Total: ${result.totalCo2Grams.toInt()} g CO2',
+                        style: fredoka(18, t.text),
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: ChC.green50,
                           borderRadius: BorderRadius.circular(99),
                         ),
-                        child: Text('+${result.xpEarned} XP', style: nunito(12, ChC.green700, w: FontWeight.w800)),
+                        child: Text(
+                          '+${result.xpEarned} XP',
+                          style: nunito(12, ChC.green700, w: FontWeight.w800),
+                        ),
                       ),
                     ],
                   ),
@@ -633,7 +807,10 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                 child: Raise(
                   radius: 16,
                   depth: 3,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   child: Row(
                     children: [
                       Container(
@@ -643,14 +820,21 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                           color: ChC.green50,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.fastfood_outlined, color: ChC.green600, size: 18),
+                        child: const Icon(
+                          Icons.fastfood_outlined,
+                          color: ChC.green600,
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.name, style: nunito(14, t.text, w: FontWeight.w800)),
+                            Text(
+                              item.name,
+                              style: nunito(14, t.text, w: FontWeight.w800),
+                            ),
                             Text(
                               item.servingDescription.isNotEmpty
                                   ? '${item.servingDescription} • ${item.analogy}'
@@ -660,7 +844,10 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                           ],
                         ),
                       ),
-                      Text('${item.co2Grams.toInt()}g CO2', style: fredoka(14, ChC.green600)),
+                      Text(
+                        '${item.co2Grams.toInt()}g CO2',
+                        style: fredoka(14, ChC.green600),
+                      ),
                     ],
                   ),
                 ),
@@ -674,7 +861,10 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    const Icon(Icons.lightbulb_outline_rounded, color: ChC.warn),
+                    const Icon(
+                      Icons.lightbulb_outline_rounded,
+                      color: ChC.warn,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -707,12 +897,10 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
 
 class _ManualFoodDialog extends StatefulWidget {
   final List<FoodItem> catalog;
-  final Future<void> Function(String name, double co2, String notes) onFoodLogged;
+  final Future<void> Function(String name, double co2, String notes)
+  onFoodLogged;
 
-  const _ManualFoodDialog({
-    required this.catalog,
-    required this.onFoodLogged,
-  });
+  const _ManualFoodDialog({required this.catalog, required this.onFoodLogged});
 
   @override
   State<_ManualFoodDialog> createState() => _ManualFoodDialogState();
@@ -760,7 +948,9 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
       if (parsedCo2 == null || parsedCo2 <= 0 || parsedCo2 > 50000) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Estimasi emisi harus antara 1 hingga 50.000 gram CO2.'),
+            content: Text(
+              'Estimasi emisi harus antara 1 hingga 50.000 gram CO2.',
+            ),
             backgroundColor: ChC.danger,
             behavior: SnackBarBehavior.floating,
           ),
@@ -817,7 +1007,10 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
             children: [
               Expanded(
                 child: ChoiceChip(
-                  label: Text('Pilih dari Menu', style: nunito(13, t.text, w: FontWeight.w800)),
+                  label: Text(
+                    'Pilih dari Menu',
+                    style: nunito(13, t.text, w: FontWeight.w800),
+                  ),
                   selected: !_isCustom,
                   onSelected: (val) => setState(() => _isCustom = !val),
                   selectedColor: ChC.teal100,
@@ -826,7 +1019,10 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: Text('Input Kustom', style: nunito(13, t.text, w: FontWeight.w800)),
+                  label: Text(
+                    'Input Kustom',
+                    style: nunito(13, t.text, w: FontWeight.w800),
+                  ),
                   selected: _isCustom,
                   onSelected: (val) => setState(() => _isCustom = val),
                   selectedColor: ChC.teal100,
@@ -842,12 +1038,17 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
                 labelText: 'Katalog Makanan Indonesia',
                 filled: true,
                 fillColor: t.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               items: widget.catalog.map((item) {
                 return DropdownMenuItem<FoodItem>(
                   value: item,
-                  child: Text('${item.name} (${item.co2PerServingGrams.toInt()}g CO2)', style: nunito(13.5, t.text)),
+                  child: Text(
+                    '${item.name} (${item.co2PerServingGrams.toInt()}g CO2)',
+                    style: nunito(13.5, t.text),
+                  ),
                 );
               }).toList(),
               onChanged: (val) => setState(() => _selectedItem = val),
@@ -859,7 +1060,9 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
                 labelText: 'Nama Makanan',
                 filled: true,
                 fillColor: t.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -871,7 +1074,9 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
                 hintText: 'Contoh: 500',
                 filled: true,
                 fillColor: t.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               onChanged: (_) => setState(() {}),
             ),
