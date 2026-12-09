@@ -38,8 +38,17 @@ class _DashboardPageState extends State<DashboardPage> {
     super.dispose();
   }
 
+  String _displayName(CookieRequest request) {
+    final raw = request.jsonData['username']?.toString().trim();
+    if (raw != null && raw.isNotEmpty) return raw;
+    return 'Sobat Bumi';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final t = ChT.light;
+    final request = context.watch<CookieRequest>();
+
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
@@ -52,33 +61,47 @@ class _DashboardPageState extends State<DashboardPage> {
 
           return Scaffold(
             appBar: AppBar(
-              title: const Text(
-                'Dashboard',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              title: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/logo.png',
+                    width: 34,
+                    height: 34,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.eco_rounded, color: ChC.green500),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('Suap.in', style: fredoka(22, t.text)),
+                ],
               ),
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black87,
+              backgroundColor: t.bg,
+              foregroundColor: t.text,
+              surfaceTintColor: Colors.transparent,
               elevation: 0,
               actions: [
                 IconButton(
-                  icon: const Icon(Icons.refresh),
+                  icon: Icon(Icons.refresh_rounded, color: t.text2),
                   onPressed: _c.loading ? null : () => _c.load(),
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFFEAF7F1),
+            backgroundColor: t.bg,
             body: _c.loading || profile == null
                 ? _c.error != null
                       ? LandingPage(onRefresh: _c.load, onAuthReturn: _c.load)
-                      : const Center(child: CircularProgressIndicator())
+                      : const Center(child: CircularProgressIndicator(color: ChC.teal500))
                 : RefreshIndicator(
+                    color: ChC.teal500,
                     onRefresh: () => _c.load(silent: true),
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildWelcomeHero(t, _displayName(request), profile),
+                          const SizedBox(height: 18),
                           GestureDetector(
                             onTap: () => Navigator.push(
                               context,
@@ -90,27 +113,109 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           const SizedBox(height: 16),
                           _buildStreakStats(profile),
-                          const SizedBox(height: 24),
-                          ListTile(
-                            title: const Text('Lencana Terbaru'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => BadgesPage(c: _c),
+                          const SizedBox(height: 20),
+                          Raise(
+                            radius: 24,
+                            depth: 5,
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              children: [
+                                InkWell(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => BadgesPage(c: _c),
+                                      ),
+                                    );
+                                  },
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text('Lencana Terbaru', style: fredoka(18, t.text)),
+                                      Icon(Icons.chevron_right_rounded, color: t.text2),
+                                    ],
+                                  ),
                                 ),
-                              );
-                            },
+                                const SizedBox(height: 12),
+                                _buildBadgesGrid(),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          _buildBadgesGrid(),
                         ],
                       ),
                     ),
                   ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildWelcomeHero(ChT t, String username, GameProfile p) {
+    return Raise(
+      radius: 26,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Mascot(pose: 'menyapa', size: 84),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: ChC.teal50,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        '${p.level.tier} · Lv ${p.level.current}',
+                        style: nunito(11.5, ChC.teal700, w: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Selamat Datang,\n$username!',
+                      style: fredoka(22, t.text, height: 1.15),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Siap mencatat makanan rendah karbon hari ini?',
+                      style: nunito(12.5, t.text2),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: ChunkyButton(
+                  label: 'Scan Makanan',
+                  kind: ChBtnKind.ok,
+                  small: true,
+                  onPressed: () => widget.onOpenTab?.call(1),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ChunkyButton(
+                  label: 'Misi Harian',
+                  kind: ChBtnKind.cta,
+                  small: true,
+                  onPressed: () => widget.onOpenTab?.call(3),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -199,7 +304,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Expanded(
             child: _statCard(
-              icon: Icons.local_fire_department,
+              icon: Icons.local_fire_department_rounded,
               color: Colors.orange,
               label: 'Streak Aktif',
               value: '$currentStreak Hari',
@@ -208,7 +313,7 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(width: 12),
           Expanded(
             child: _statCard(
-              icon: Icons.emoji_events,
+              icon: Icons.emoji_events_rounded,
               color: Colors.amber.shade700,
               label: 'Rekor Streak',
               value: '$recordStreak Hari',
@@ -217,7 +322,7 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(width: 12),
           Expanded(
             child: _statCard(
-              icon: Icons.ac_unit,
+              icon: Icons.ac_unit_rounded,
               color: Colors.cyan,
               label: 'Pembeku',
               value: '$freezes Tersedia',
@@ -261,11 +366,11 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildBadgesGrid() {
     if (_c.badges.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         alignment: Alignment.center,
         child: Text(
           _c.badgesFailed ? 'Lencana gagal dimuat.' : 'Belum ada lencana.',
-          style: TextStyle(color: Colors.grey.shade600),
+          style: nunito(13.5, ChT.light.text2),
         ),
       );
     }

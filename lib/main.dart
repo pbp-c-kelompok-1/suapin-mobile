@@ -267,130 +267,133 @@ class _FloatingNeuNavBar extends StatelessWidget {
 
     return Container(
       color: t.bg,
-      padding: EdgeInsets.fromLTRB(14, 16, 14, 12 + bottomInset),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          // Floating Neumorphic Card Bar
-          Container(
-            height: 66,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: t.surface,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(
-                  color: t.shD,
-                  offset: const Offset(6, 6),
-                  blurRadius: 16,
-                ),
-                BoxShadow(
-                  color: t.shL,
-                  offset: const Offset(-6, -6),
-                  blurRadius: 16,
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _navItem(
-                    index: 0,
-                    icon: Icons.home_rounded,
-                    label: 'Home',
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
+      child: SizedBox(
+        height: 92,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            // Floating Neumorphic Card Bar
+            Container(
+              height: 66,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: t.shD,
+                    offset: const Offset(6, 6),
+                    blurRadius: 16,
                   ),
-                ),
-                Expanded(
-                  child: _navItem(
-                    index: 2,
-                    icon: Icons.leaderboard_rounded,
-                    label: 'Sosial',
+                  BoxShadow(
+                    color: t.shL,
+                    offset: const Offset(-6, -6),
+                    blurRadius: 16,
                   ),
-                ),
-                Expanded(
-                  child: _navItem(
-                    index: 3,
-                    icon: Icons.emoji_events_rounded,
-                    label: 'Misi',
-                  ),
-                ),
-                const SizedBox(width: 72),
-                Expanded(
-                  child: _navItem(
-                    index: 4,
-                    icon: Icons.auto_stories_rounded,
-                    label: 'Cerita',
-                  ),
-                ),
-                Expanded(
-                  child: _navItem(
-                    index: 5,
-                    icon: Icons.person_rounded,
-                    label: 'Profil',
-                  ),
-                ),
-                Expanded(
-                  child: _menuItem(),
-                ),
-              ],
-            ),
-          ),
-
-          // Center Highlighted Protruding Scan Button
-          Positioned(
-            top: -22,
-            child: GestureDetector(
-              onTap: () => onSelectTab(1),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+                ],
+              ),
+              child: Row(
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: scanSelected
-                            ? [ChC.green500, ChC.teal600]
-                            : [ChC.green400, ChC.teal500],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      border: Border.all(color: t.surface, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ChC.green700.withValues(alpha: 0.45),
-                          offset: const Offset(0, 5),
-                          blurRadius: 12,
-                        ),
-                        BoxShadow(
-                          color: t.shL,
-                          offset: const Offset(-3, -3),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      color: Colors.white,
-                      size: 28,
+                  Expanded(
+                    child: _navItem(
+                      index: 0,
+                      icon: Icons.home_rounded,
+                      label: 'Home',
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Scan',
-                    style: nunito(
-                      10.5,
-                      scanSelected ? ChC.green700 : t.text2,
-                      w: FontWeight.w800,
+                  Expanded(
+                    child: _navItem(
+                      index: 2,
+                      icon: Icons.leaderboard_rounded,
+                      label: 'Sosial',
                     ),
+                  ),
+                  Expanded(
+                    child: _navItem(
+                      index: 3,
+                      icon: Icons.emoji_events_rounded,
+                      label: 'Misi',
+                    ),
+                  ),
+                  const SizedBox(width: 72),
+                  Expanded(
+                    child: _navItem(
+                      index: 4,
+                      icon: Icons.auto_stories_rounded,
+                      label: 'Cerita',
+                    ),
+                  ),
+                  Expanded(
+                    child: _navItem(
+                      index: 5,
+                      icon: Icons.person_rounded,
+                      label: 'Profil',
+                    ),
+                  ),
+                  Expanded(
+                    child: _menuItem(),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+
+            // Center Highlighted Protruding Scan Button (100% inside Stack hit-test bounds)
+            Positioned(
+              top: 0,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelectTab(1),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: scanSelected
+                              ? [ChC.green500, ChC.teal600]
+                              : [ChC.green400, ChC.teal500],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        border: Border.all(color: t.surface, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: ChC.green700.withValues(alpha: 0.45),
+                            offset: const Offset(0, 5),
+                            blurRadius: 12,
+                          ),
+                          BoxShadow(
+                            color: t.shL,
+                            offset: const Offset(-3, -3),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Scan',
+                      style: nunito(
+                        10.5,
+                        scanSelected ? ChC.green700 : t.text2,
+                        w: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
