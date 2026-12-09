@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:suapin_mobile/modules/authentication/screens/login_screen.dart';
 import 'package:suapin_mobile/modules/authentication/screens/register_screen.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_common.dart';
