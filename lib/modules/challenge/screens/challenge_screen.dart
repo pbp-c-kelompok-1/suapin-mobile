@@ -225,8 +225,11 @@ class _ChallengeScreenState extends State<ChallengeScreen>
 
   Widget _errorView(BuildContext context, ChT t) {
     final loggedIn = context.read<CookieRequest>().loggedIn;
-    final err = (_c.error ?? '').toLowerCase();
-    final needsLogin = !loggedIn || err.contains('login') || err.contains('masuk') || err.contains('sesi');
+    // A backend response can mention login when its session cookie was rejected,
+    // even though the local CookieRequest still says the user is logged in.
+    // Do not label that state as "belum masuk"; show the backend error and let
+    // the user retry or explicitly open the login screen.
+    final needsLogin = !loggedIn;
     return ListView(padding: const EdgeInsets.all(24), children: [
       const SizedBox(height: 40),
       EmptyCard(
@@ -240,6 +243,18 @@ class _ChallengeScreenState extends State<ChallengeScreen>
             ChunkyButton(
               label: 'Masuk Akun',
               kind: ChBtnKind.cta,
+              onPressed: () async {
+                final ok = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+                if (ok == true && mounted) _c.load();
+              },
+            ),
+          if (loggedIn && (_c.error ?? '').toLowerCase().contains('login'))
+            ChunkyButton(
+              label: 'Masuk ulang',
+              kind: ChBtnKind.ghost,
               onPressed: () async {
                 final ok = await Navigator.push<bool>(
                   context,
