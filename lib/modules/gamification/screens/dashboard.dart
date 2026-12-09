@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/modules/gamification/screens/badge_page.dart';
@@ -22,6 +23,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late final DashboardController _c;
+  int _lastSyncEpoch = -1;
 
   static const Color _green = Color(0xFF16A34A);
 
@@ -30,6 +32,16 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _c = DashboardController(context.read<CookieRequest>());
     _c.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
+      _c.load(silent: true);
+    }
+    _lastSyncEpoch = syncEpoch;
   }
 
   @override
@@ -83,6 +95,28 @@ class _DashboardPageState extends State<DashboardPage> {
                 IconButton(
                   icon: Icon(Icons.refresh_rounded, color: t.text2),
                   onPressed: _c.loading ? null : () => _c.load(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 14, top: 8, bottom: 8),
+                  child: GestureDetector(
+                    onTap: () => widget.onOpenTab?.call(5),
+                    child: Raise(
+                      radius: 14,
+                      depth: 5,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.person_rounded, color: ChC.teal700, size: 18),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Profil',
+                            style: nunito(12, t.text, w: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

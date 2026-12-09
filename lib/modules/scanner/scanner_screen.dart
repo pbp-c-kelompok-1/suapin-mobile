@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'models/food_models.dart';
 import 'services/scanner_service.dart';
@@ -22,6 +23,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   List<FoodItem> _catalog = [];
   bool _isLoading = true;
   bool _isScanning = false;
+  int _lastSyncEpoch = -1;
 
   @override
   void initState() {
@@ -29,8 +31,20 @@ class _ScannerScreenState extends State<ScannerScreen> {
     _loadData();
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
+      _loadData(silent: true);
+    }
+    _lastSyncEpoch = syncEpoch;
+  }
+
+  Future<void> _loadData({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     final request = context.read<CookieRequest>();
     final service = ScannerService(request);
 
