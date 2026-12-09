@@ -116,14 +116,16 @@ class SectionHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.end,
         spacing: 10,
         children: [
-          Text(title, style: SocialText.fredoka(19)),
-          if (subtitle != null) Text(subtitle!, style: SocialText.nunito(13, color: SocialColors.text2)),
+          Text(title, style: SocialText.fredoka(19, color: textTheme.titleMedium?.color ?? SocialColors.text)),
+          if (subtitle != null)
+            Text(subtitle!, style: SocialText.nunito(13, color: textTheme.bodyMedium?.color ?? SocialColors.text2)),
         ],
       ),
     );
@@ -386,6 +388,7 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
       child: Column(
@@ -393,9 +396,11 @@ class EmptyState extends StatelessWidget {
           Image.asset('assets/images/$mascot', height: 92,
               errorBuilder: (context, error, stack) => const SizedBox(height: 8)),
           const SizedBox(height: 8),
-          Text(title, textAlign: TextAlign.center, style: SocialText.fredoka(18)),
+          Text(title, textAlign: TextAlign.center,
+              style: SocialText.fredoka(18, color: textTheme.titleMedium?.color ?? SocialColors.text)),
           const SizedBox(height: 6),
-          Text(message, textAlign: TextAlign.center, style: SocialText.nunito(13.5, color: SocialColors.text2)),
+          Text(message, textAlign: TextAlign.center,
+              style: SocialText.nunito(13.5, color: textTheme.bodyMedium?.color ?? SocialColors.text2)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 14),
             NeuButton(label: actionLabel!, icon: actionIcon, onPressed: onAction),
@@ -415,6 +420,7 @@ class MessageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
@@ -425,7 +431,8 @@ class MessageBanner extends StatelessWidget {
       ),
       child: Text(text,
           style: SocialText.nunito(13.5,
-              weight: FontWeight.w800, color: error ? SocialColors.danger : SocialColors.teal700)),
+              weight: FontWeight.w800,
+              color: error ? SocialColors.danger : (isDark ? SocialColors.teal300 : SocialColors.teal700))),
     );
   }
 }
