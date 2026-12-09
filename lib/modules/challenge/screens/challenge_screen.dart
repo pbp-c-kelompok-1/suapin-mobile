@@ -39,8 +39,11 @@ class _ChallengeScreenState extends State<ChallengeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final loggedIn = context.watch<CookieRequest>().loggedIn;
     final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
-    if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
+    if (loggedIn && _c.data == null && !_c.loading) {
+      _c.load();
+    } else if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
       _c.load(silent: true);
     }
     _lastSyncEpoch = syncEpoch;
