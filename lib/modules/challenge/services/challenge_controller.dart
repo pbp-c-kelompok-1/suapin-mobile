@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../../social/social_config.dart';
@@ -41,7 +42,24 @@ class ChallengeController extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final dynamic res = await request.get(_url('m/data/'));
+      // CookieRequest.get() decodes the body before checking the HTTP response.
+      // A proxy/server HTML error therefore becomes an unhelpful FormatException.
+      // Keep the same session headers but inspect status and content type first.
+      final response = await http.get(
+        Uri.parse(_url('m/data/')),
+        headers: request.headers,
+      ).timeout(const Duration(seconds: 20));
+      final contentType = response.headers['content-type'] ?? '';
+      if (!contentType.toLowerCase().contains('application/json')) {
+        final kind = response.statusCode == 401 || response.statusCode == 403
+            ? 'Sesi login tidak diterima server (HTTP ${response.statusCode}).'
+            : 'Server mengirim respons yang tidak valid (HTTP ${response.statusCode}, $contentType).';
+        throw Exception(kind);
+      }
+      final dynamic res = jsonDecode(response.body);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception(res is Map ? _s(res['message'], 'Gagal memuat data.') : 'Gagal memuat data.');
+      }
       if (res is! Map || res['ok'] != true) {
         throw Exception(res is Map ? _s(res['message'], 'Gagal memuat data.') : 'Gagal memuat data.');
       }
@@ -54,7 +72,9 @@ class ChallengeController extends ChangeNotifier {
       error = null;
     } catch (e) {
       error = (e is FormatException)
-          ? 'Sesi login habis atau server belum siap. Coba masuk lagi.'
+          ? 'Data dari server tidak bisa dibaca. Coba lagi sebentar.'
+          : (e is Exception && e.toString().contains('TimeoutException'))
+              ? 'Server terlalu lama memuat data Misi. Coba lagi sebentar.'
           : e.toString().replaceFirst('Exception: ', '');
       if (silent && data != null) error = null; // pakai data lama saja
     }
