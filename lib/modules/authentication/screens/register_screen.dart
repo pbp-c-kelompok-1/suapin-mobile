@@ -49,18 +49,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = false);
 
     if (res['status'] == true) {
+      await auth.login(
+        _usernameController.text.trim(),
+        _passwordController.text,
+      );
+      if (!mounted) return;
       context.read<AuthSessionNotifier>().notifyAuthChanged();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res['message'] ?? 'Akun berhasil dibuat! Silakan masuk.'),
+          content: Text(res['message'] ?? 'Akun berhasil dibuat!'),
           backgroundColor: ChC.green500,
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      Navigator.pop(context, true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

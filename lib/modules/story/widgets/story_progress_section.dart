@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import '../models/story_models.dart';
 import '../services/story_service.dart';
@@ -45,16 +46,15 @@ class _StoryProgressSectionState extends State<StoryProgressSection> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChT.light;
     return FutureBuilder<StoryProgress>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Card(
-            color: Colors.white,
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            ),
+          return const Raise(
+            radius: 24,
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator(color: ChC.teal500)),
           );
         }
 
@@ -63,39 +63,31 @@ class _StoryProgressSectionState extends State<StoryProgressSection> {
         if (snapshot.hasError ||
             progress == null ||
             progress.level != widget.userLevel) {
-          return Card(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'PERJALANANMU',
-                    style: TextStyle(
-                      color: Color(0xFF0C7775),
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.3,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text('Progress XP belum dapat dimuat.'),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _future = _fetchProgress();
-                      });
-                    },
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Coba lagi'),
-                  ),
-                ],
-              ),
+          return Raise(
+            radius: 24,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PERJALANANMU',
+                  style: nunito(12, const Color(0xFF0C7775), w: FontWeight.w800)
+                      .copyWith(letterSpacing: 1.3),
+                ),
+                const SizedBox(height: 10),
+                Text('Progress XP belum dapat dimuat.', style: nunito(13.5, t.text2)),
+                const SizedBox(height: 12),
+                ChunkyButton(
+                  label: 'Coba lagi',
+                  kind: ChBtnKind.ghost,
+                  small: true,
+                  onPressed: () {
+                    setState(() {
+                      _future = _fetchProgress();
+                    });
+                  },
+                ),
+              ],
             ),
           );
         }

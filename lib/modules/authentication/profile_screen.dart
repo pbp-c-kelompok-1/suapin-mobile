@@ -28,6 +28,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadProfile() async {
     setState(() => _isLoading = true);
     final request = context.read<CookieRequest>();
+    await request.init();
     final auth = AuthService(request);
 
     final p = await auth.getProfile();

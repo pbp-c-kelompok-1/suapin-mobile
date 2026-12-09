@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import 'models/story_models.dart';
 import 'services/story_service.dart';
@@ -24,7 +25,6 @@ class _StoryScreenState extends State<StoryScreen> {
 
   static const Color _background = Color(0xFFE7F5EE);
   static const Color _teal = Color(0xFF0C7775);
-  static const Color _green = Color(0xFF1DA653);
 
   List<StoryComic> _filterComics(List<StoryComic> comics) {
     final query = _query.trim().toLowerCase();
@@ -102,21 +102,26 @@ class _StoryScreenState extends State<StoryScreen> {
                 ),
                 const SizedBox(height: 16),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: _teal),
+                    ChunkyButton(
+                      label: 'Story',
+                      kind: ChBtnKind.ok,
+                      small: true,
                       onPressed: () {},
-                      child: const Text('Story'),
                     ),
-                    OutlinedButton(
+                    ChunkyButton(
+                      label: 'Milestone Rewards',
+                      kind: ChBtnKind.ghost,
+                      small: true,
                       onPressed: _openRewards,
-                      child: const Text('Milestone Rewards'),
                     ),
-                    OutlinedButton(
+                    ChunkyButton(
+                      label: 'Tantangan 1v1',
+                      kind: ChBtnKind.ghost,
+                      small: true,
                       onPressed: _openChallenges,
-                      child: const Text('Tantangan 1v1'),
                     ),
                   ],
                 ),
@@ -265,12 +270,10 @@ class _StoryScreenState extends State<StoryScreen> {
   }
 
   Widget _buildComicCard(StoryComic comic) {
-    return Card(
-      color: Colors.white,
-      elevation: 3,
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Raise(
+        radius: 24,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,11 +393,12 @@ class _StoryScreenState extends State<StoryScreen> {
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _green,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
+              child: ChunkyButton(
+                label: comic.isUnlocked
+                    ? 'Baca cerita →'
+                    : 'Terbuka di Level ${comic.unlockLevel}',
+                kind: comic.isUnlocked ? ChBtnKind.ok : ChBtnKind.ghost,
+                small: true,
                 onPressed: comic.isUnlocked
                     ? () {
                         Navigator.of(context).push(
@@ -407,11 +411,6 @@ class _StoryScreenState extends State<StoryScreen> {
                         );
                       }
                     : null,
-                child: Text(
-                  comic.isUnlocked
-                      ? 'Baca cerita →'
-                      : 'Terbuka di Level ${comic.unlockLevel}',
-                ),
               ),
             ),
           ],
