@@ -6,6 +6,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../../social/social_config.dart';
 import '../models/challenge_models.dart';
+import 'challenge_action_url.dart';
 
 /// Hasil sebuah aksi (klaim, simpan, dst).
 class ChResult {
@@ -180,9 +181,9 @@ class ChallengeController extends ChangeNotifier {
     notifyListeners();
     ChResult r;
     try {
-      // URL dari server berupa path web; untuk "tolak" pakai versi m/ (tanpa CSRF).
-      var path = a.url;
-      path = path.replaceFirst('/challenge/duels/', '/challenge/m/duels/');
+      // Payload aksi dibagi dengan website. Petakan ke endpoint mobile agar
+      // aksi "terima" tidak terkena CSRF view web.
+      final path = mobileChallengeActionPath(a.url, a.id);
       final dynamic res = await request.postJson('${SocialConfig.baseUrl}$path', '{}');
       if (res is Map && res['ok'] != false) {
         r = ChResult(true, _s(res['message'], ''));
