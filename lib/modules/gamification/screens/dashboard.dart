@@ -13,15 +13,23 @@ import 'package:suapin_mobile/modules/gamification/widgets/level_orb.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/medal.dart';
 import 'package:suapin_mobile/modules/gamification/widgets/progress_bar.dart';
 
-class DashboardPage extends StatefulWidget {
+class DashboardPage extends StatelessWidget {
   final ValueChanged<int>? onOpenTab;
   const DashboardPage({super.key, this.onOpenTab});
 
   @override
-  State<DashboardPage> createState() => _DashboardPageState();
+  Widget build(BuildContext context) => DashboardView(onOpenTab: onOpenTab);
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class DashboardView extends StatefulWidget {
+  final ValueChanged<int>? onOpenTab;
+  const DashboardView({super.key, this.onOpenTab});
+
+  @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<DashboardView> {
   late final DashboardController _c;
   int _lastSyncEpoch = -1;
 

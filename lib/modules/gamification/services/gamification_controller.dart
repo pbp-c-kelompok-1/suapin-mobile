@@ -22,6 +22,19 @@ class DashboardController extends ChangeNotifier {
 
   String? error;
   bool needsLogin = false;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
 
   Future<void> load({bool silent = false}) async {
     if (!silent) {
@@ -32,6 +45,7 @@ class DashboardController extends ChangeNotifier {
     }
 
     await request.init();
+    if (_disposed) return;
 
     if (!request.loggedIn) {
       profile = null;
@@ -47,6 +61,7 @@ class DashboardController extends ChangeNotifier {
       final dynamic res = await request
           .get(ApiConfig.endpoint('/api/user/game_profile/'))
           .timeout(_timeout);
+      if (_disposed) return;
 
       if (res is! Map<String, dynamic>) {
         throw const FormatException('unexpected shape');
@@ -64,6 +79,7 @@ class DashboardController extends ChangeNotifier {
 
       profile = GameProfile.fromJson(res);
       await _loadBadges();
+      if (_disposed) return;
 
       error = null;
       needsLogin = false;
@@ -126,10 +142,7 @@ class DashboardController extends ChangeNotifier {
     try {
       // CookieRequest tidak punya delete(); backend menyediakan hapus lewat POST.
       final dynamic res = await request
-          .post(
-            ApiConfig.endpoint('/api/badges/$code/delete/'),
-            {},
-          )
+          .post(ApiConfig.endpoint('/api/badges/$code/delete/'), {})
           .timeout(_timeout);
 
       if (res is! Map<String, dynamic> || res['success'] != true) {

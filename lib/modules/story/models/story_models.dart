@@ -214,14 +214,17 @@ class StoryProgress {
   });
 
   factory StoryProgress.fromJson(Map<String, dynamic> json) {
+    final levelData = json['level'] as Map<String, dynamic>;
+    final xpProgress = levelData['xp_progress'] as Map<String, dynamic>;
+
     return StoryProgress(
       username: json['username'] as String,
-      level: json['level'] as int,
-      tierName: json['tier_name'] as String,
-      totalXp: json['total_xp'] as int,
-      xpCurrent: json['xp_current'] as int,
-      xpNeeded: json['xp_needed'] as int,
-      xpPercentage: (json['xp_percentage'] as num).toDouble(),
+      level: levelData['current'] as int,
+      tierName: levelData['tier'] as String,
+      totalXp: levelData['total_xp'] as int,
+      xpCurrent: xpProgress['current'] as int,
+      xpNeeded: xpProgress['needed'] as int,
+      xpPercentage: (xpProgress['percent'] as num).toDouble(),
     );
   }
 
