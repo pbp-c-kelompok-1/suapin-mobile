@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
+import 'package:suapin_mobile/modules/authentication/screens/login_screen.dart';
 
 import '../services/challenge_controller.dart';
 import '../ui/ch_ui.dart';
@@ -220,13 +221,32 @@ class _ChallengeScreenState extends State<ChallengeScreen>
   }
 
   Widget _errorView(BuildContext context, ChT t) {
+    final loggedIn = context.read<CookieRequest>().loggedIn;
+    final err = (_c.error ?? '').toLowerCase();
+    final needsLogin = !loggedIn || err.contains('login') || err.contains('masuk') || err.contains('sesi');
     return ListView(padding: const EdgeInsets.all(24), children: [
       const SizedBox(height: 40),
       EmptyCard(
         pose: 'bingung',
-        title: 'Belum bisa memuat data',
-        text: _c.error ?? 'Periksa koneksi dan pastikan kamu sudah masuk (login).',
-        actions: [ChunkyButton(label: 'Coba lagi', kind: ChBtnKind.ok, onPressed: _c.load)],
+        title: needsLogin ? 'Kamu Belum Masuk Akun' : 'Belum bisa memuat data',
+        text: needsLogin
+            ? 'Silakan masuk akun terlebih dahulu untuk membuka Misi, Laporan & Notifikasi.'
+            : (_c.error ?? 'Periksa koneksi internet dan coba lagi.'),
+        actions: [
+          if (needsLogin)
+            ChunkyButton(
+              label: 'Masuk Akun',
+              kind: ChBtnKind.cta,
+              onPressed: () async {
+                final ok = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+                if (ok == true && mounted) _c.load();
+              },
+            ),
+          ChunkyButton(label: 'Coba lagi', kind: ChBtnKind.ok, onPressed: _c.load),
+        ],
       ),
     ]);
   }

@@ -108,10 +108,11 @@ Future<Uint8List> renderShareCardPng(ShareCardData d) async {
   // header
   rr(80, 90, 96, 96, 28, fill(Colors.white));
   if (logoImg != null) {
+    // Crop hanya bagian emblem daun (72% atas) agar logo terlihat jelas di kartu share.
     c.drawImageRect(
       logoImg,
-      Rect.fromLTWH(0, 0, logoImg.width.toDouble(), logoImg.height.toDouble()),
-      const Rect.fromLTWH(90, 100, 76, 76),
+      Rect.fromLTWH(0, 0, logoImg.width.toDouble(), logoImg.height * 0.72),
+      const Rect.fromLTWH(90, 98, 76, 80),
       Paint()..filterQuality = FilterQuality.high,
     );
   } else {
