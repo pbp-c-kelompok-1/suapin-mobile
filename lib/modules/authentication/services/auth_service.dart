@@ -1,4 +1,5 @@
 import 'package:pbp_django_auth/pbp_django_auth.dart';
+
 import '../../../core/config/api_config.dart';
 import '../models/user_profile.dart';
 
@@ -9,6 +10,26 @@ class AuthService {
 
   bool get isAuthenticated => request.loggedIn;
 
+  Future<Map<String, dynamic>> _confirmLogin(dynamic response) async {
+    if (response is! Map<String, dynamic> || response['status'] != true) {
+      return response is Map<String, dynamic>
+          ? response
+          : {'status': false, 'message': 'Respons login tidak valid.'};
+    }
+
+    request.loggedIn = true;
+    final profile = await getProfile();
+    if (profile != null) return response;
+
+    request.loggedIn = false;
+    return {
+      ...response,
+      'status': false,
+      'message':
+          'Server menerima login, tetapi sesi belum terbaca. Coba masuk lagi.',
+    };
+  }
+
   Future<Map<String, dynamic>> login(String username, String password) async {
     await request.init();
     final url = ApiConfig.endpoint('/auth/api/login/');
@@ -17,12 +38,7 @@ class AuthService {
         'username': username,
         'password': password,
       });
-      if (response is Map<String, dynamic> && response['status'] == true) {
-        request.loggedIn = true;
-      }
-      return response is Map<String, dynamic>
-          ? response
-          : {'status': false, 'message': 'Respons login tidak valid.'};
+      return await _confirmLogin(response);
     } catch (e) {
       final fallbackUrl = ApiConfig.endpoint('/auth/login/');
       try {
@@ -30,12 +46,7 @@ class AuthService {
           'username': username,
           'password': password,
         });
-        if (response is Map<String, dynamic> && response['status'] == true) {
-          request.loggedIn = true;
-        }
-        return response is Map<String, dynamic>
-            ? response
-            : {'status': false, 'message': 'Respons login tidak valid.'};
+        return await _confirmLogin(response);
       } catch (err) {
         return {'status': false, 'message': 'Gagal terhubung ke server: $err'};
       }

@@ -120,20 +120,6 @@ class _StreakPageState extends State<StreakPage> {
     );
   }
 
-  BoxDecoration get _cardDecoration => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(14),
-    border: Border.all(color: Colors.grey.shade200),
-    boxShadow: [
-      // Outer shadows
-      const BoxShadow(
-        color: Color(0x37000000),
-        offset: Offset(5, 5),
-        blurRadius: 10,
-      ),
-    ],
-  );
-
   Widget _sectionHeader(String title, ChT t, [String? trailing]) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [

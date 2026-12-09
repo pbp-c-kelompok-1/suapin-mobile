@@ -9,7 +9,6 @@ class StoryProgressCard extends StatelessWidget {
   const StoryProgressCard({super.key, required this.progress});
 
   static const Color _teal = Color(0xFF0C7775);
-  static const Color _mint = Color(0xFFE7F5EE);
 
   @override
   Widget build(BuildContext context) {
@@ -22,16 +21,17 @@ class StoryProgressCard extends StatelessWidget {
         children: [
           Text(
             'PERJALANANMU',
-            style: nunito(12, _teal, w: FontWeight.w800).copyWith(letterSpacing: 1.3),
+            style: nunito(
+              12,
+              _teal,
+              w: FontWeight.w800,
+            ).copyWith(letterSpacing: 1.3),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  progress.tierName,
-                  style: fredoka(22, t.text),
-                ),
+                child: Text(progress.tierName, style: fredoka(22, t.text)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -39,7 +39,7 @@ class StoryProgressCard extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: _mint,
+                  color: t.isDark ? ChC.teal700 : ChC.teal50,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -56,7 +56,7 @@ class StoryProgressCard extends StatelessWidget {
               value: progress.progress,
               minHeight: 12,
               color: _teal,
-              backgroundColor: const Color(0xFFD9EBE3),
+              backgroundColor: t.isDark ? t.surface2 : const Color(0xFFD9EBE3),
             ),
           ),
           const SizedBox(height: 12),

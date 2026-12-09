@@ -15,7 +15,6 @@ class StoryChallengesScreen extends StatefulWidget {
 }
 
 class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
-  static const _mint = Color(0xFFE7F5EE);
   static const _teal = Color(0xFF0C7775);
   static const _green = Color(0xFF1DA653);
 
@@ -92,39 +91,42 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
   }
 
   Widget _label(String text) {
+    final t = ChScope.of(context);
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         letterSpacing: 1,
-        color: _teal,
+        color: t.tealText,
         fontWeight: FontWeight.bold,
       ),
     );
   }
 
   InputDecoration _fieldDecoration(String label) {
+    final t = ChScope.of(context);
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: const Color(0xFFF7FAF8),
+      fillColor: t.surface2,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFDCEAE3)),
+        borderSide: BorderSide(color: t.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFDCEAE3)),
+        borderSide: BorderSide(color: t.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _teal, width: 2),
+        borderSide: BorderSide(color: t.tealText, width: 2),
       ),
     );
   }
 
   Widget _createForm(StoryChallengeCatalog catalog) {
+    final t = ChScope.of(context);
     final selectedOpponent =
         catalog.opponents.any((item) => item.id == _opponentId)
         ? _opponentId
@@ -198,12 +200,12 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
       const SizedBox(height: 12),
 
-      const Text(
+      Text(
         'Buat tantangan',
         style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF142C25),
+          color: t.text,
         ),
       ),
 
@@ -260,23 +262,19 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F9F6),
+          color: t.surface2,
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Row(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline, color: _teal, size: 20),
+            Icon(Icons.info_outline, color: t.tealText, size: 20),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Waktu main dimulai setelah penerima '
                 'menekan Terima.',
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: Color(0xFF52645C),
-                ),
+                style: TextStyle(fontSize: 13, height: 1.5, color: t.text2),
               ),
             ),
           ],
@@ -285,32 +283,33 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
       const SizedBox(height: 12),
 
-      const Text(
+      Text(
         'Satu item tersimpan dihitung sebagai satu '
         'catatan makanan. Emisi memakai total gram CO₂. '
         'Peserta tanpa catatan tidak otomatis menang '
         'melawan peserta yang mencatat makanan.',
-        style: TextStyle(fontSize: 12, color: Color(0xFF52645C), height: 1.6),
+        style: TextStyle(fontSize: 12, color: t.text2, height: 1.6),
       ),
     ]);
   }
 
   Widget _counter(String label, int count) {
+    final t = ChScope.of(context);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: t.surface,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           children: [
             Text(
               '$count',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: _teal,
+                color: t.tealText,
               ),
             ),
             Text(
@@ -325,13 +324,14 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
   }
 
   Widget _score(String name, DuelScore? score, String metric) {
+    final t = ChScope.of(context);
     final isScan = metric == 'most_scans';
 
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F9F6),
+          color: t.surface2,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -370,6 +370,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
   }
 
   Widget _duelCard(StoryDuel duel, StoryChallengeCatalog catalog) {
+    final t = ChScope.of(context);
     final pending = duel.status == 'pending';
     final active = duel.status == 'active';
     final finished = duel.status == 'finished';
@@ -510,7 +511,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
           duel.winner == null
               ? 'Tantangan berakhir seri.'
               : '${duel.winner} memenangkan tantangan ini.',
-          style: const TextStyle(fontWeight: FontWeight.bold, color: _teal),
+          style: TextStyle(fontWeight: FontWeight.bold, color: t.tealText),
         ),
 
         if (duel.finishedAt != null) ...[
@@ -527,12 +528,19 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     return Scaffold(
-      backgroundColor: _mint,
+      backgroundColor: t.bg,
       appBar: AppBar(
-        backgroundColor: _mint,
-        title: const Text('Tantangan 1v1'),
+        backgroundColor: t.bg,
+        foregroundColor: t.text,
+        title: Text('Tantangan 1v1', style: fredoka(22, t.text)),
         actions: [
+          IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
           IconButton(
             onPressed: _busy ? null : _reload,
             icon: const Icon(Icons.refresh),
@@ -553,7 +561,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.people_outline, size: 48, color: _teal),
+                    Icon(Icons.people_outline, size: 48, color: t.tealText),
 
                     const SizedBox(height: 16),
 
@@ -587,7 +595,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
           return RefreshIndicator(
             onRefresh: _reload,
-            color: _teal,
+            color: t.tealText,
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               physics: const AlwaysScrollableScrollPhysics(),
@@ -597,13 +605,13 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'Ajak lawanmu mencatat makanan '
                         'dengan lebih sadar selama 3 atau 7 hari.',
                         style: TextStyle(
                           fontSize: 15,
                           height: 1.6,
-                          color: Color(0xFF52645C),
+                          color: t.text2,
                         ),
                       ),
 
@@ -628,12 +636,12 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
                       const SizedBox(height: 30),
 
-                      const Text(
+                      Text(
                         'Daftar tantangan',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF142C25),
+                          color: t.text,
                         ),
                       ),
 
@@ -641,10 +649,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
                       Text(
                         '${catalog.challenges.length} tantangan',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF52645C),
-                        ),
+                        style: TextStyle(fontSize: 14, color: t.text2),
                       ),
 
                       const SizedBox(height: 20),
@@ -659,7 +664,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
                           const SizedBox(height: 14),
 
-                          const Text(
+                          Text(
                             'Belum ada tantangan',
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -670,11 +675,11 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
                           const SizedBox(height: 8),
 
-                          const Text(
+                          Text(
                             'Mulai tantangan pertamamu '
                             'bersama teman!',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Color(0xFF52645C)),
+                            style: TextStyle(color: t.text2),
                           ),
                         ])
                       else
