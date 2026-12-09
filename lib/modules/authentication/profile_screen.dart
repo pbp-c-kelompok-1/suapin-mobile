@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'models/user_profile.dart';
 import 'services/auth_service.dart';
 import 'screens/login_screen.dart';
@@ -29,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = AuthService(request);
 
     final p = await auth.getProfile();
+    if (!mounted) return;
     setState(() {
       _profile = p;
       _isLoading = false;
@@ -36,17 +39,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _handleLogout() async {
+    final t = ChT.light;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Konfirmasi Keluar'),
-        content: const Text('Apakah Anda yakin ingin keluar dari akun Suap.in?'),
+        backgroundColor: t.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('Konfirmasi Keluar', style: fredoka(20, t.text)),
+        content: Text(
+          'Apakah Anda yakin ingin keluar dari akun Suap.in?',
+          style: nunito(14, t.text2),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Batal', style: nunito(14, t.text2, w: FontWeight.w800)),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ChC.danger,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
+            child: Text('Keluar', style: fredoka(14, Colors.white)),
           ),
         ],
       ),
@@ -56,6 +72,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final request = context.read<CookieRequest>();
       final auth = AuthService(request);
       await auth.logout();
+      if (!mounted) return;
+      context.read<AuthSessionNotifier>().notifyAuthChanged();
       await _loadProfile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -77,254 +95,212 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChT.light;
     final request = context.watch<CookieRequest>();
     final isLoggedIn = request.loggedIn;
 
     return Scaffold(
+      backgroundColor: t.bg,
       appBar: AppBar(
-        title: const Text('Profil Pengguna', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: t.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text('Profil Pengguna', style: fredoka(24, t.text)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh_rounded, color: t.text2),
             tooltip: 'Segarkan data',
             onPressed: _loadProfile,
           ),
         ],
       ),
       body: RefreshIndicator(
+        color: ChC.teal500,
         onRefresh: _loadProfile,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           child: _isLoading
               ? const SizedBox(
                   height: 300,
-                  child: Center(child: CircularProgressIndicator(color: Color(0xFF16A34A))),
+                  child: Center(child: CircularProgressIndicator(color: ChC.teal500)),
                 )
               : isLoggedIn && _profile != null
-                  ? _buildLoggedInView(_profile!)
-                  : _buildLoggedOutView(),
+                  ? _buildLoggedInView(t, _profile!)
+                  : _buildLoggedOutView(t),
         ),
       ),
     );
   }
 
-  Widget _buildLoggedInView(UserProfile p) {
+  Widget _buildLoggedInView(ChT t, UserProfile p) {
     final totalKg = (p.totalCo2Grams / 1000).toStringAsFixed(1);
 
     return Column(
       children: [
-        Center(
+        Raise(
+          radius: 26,
+          padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Stack(
-                children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: const Color(0xFF16A34A),
-                    child: CircleAvatar(
-                      radius: 46,
-                      backgroundColor: Colors.white,
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/bangga.png',
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, size: 50, color: Color(0xFF16A34A)),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF16A34A),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.eco, size: 16, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
+              const Mascot(pose: 'bangga', size: 110),
               const SizedBox(height: 12),
-              Text(
-                p.username,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
+              Text(p.username, style: fredoka(24, t.text)),
               const SizedBox(height: 4),
               Text(
                 '${p.email.isNotEmpty ? p.email : 'Pengguna Suap.in'} • ${p.campus ?? 'Universitas Indonesia'}',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                textAlign: TextAlign.center,
+                style: nunito(13, t.text2),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(20),
+                  color: ChC.green50,
+                  borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
                   'Avatar: ${_getAvatarTier(p.level)}',
-                  style: const TextStyle(
-                    color: Color(0xFF166534),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
+                  style: nunito(12.5, ChC.green700, w: FontWeight.w800),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
         Row(
           children: [
             Expanded(
-              child: _buildStatCard('Total Emisi', '$totalKg kg', '${p.scanCount} scan', Icons.cloud_outlined),
+              child: _buildStatCard(t, 'Total Emisi', '$totalKg kg', '${p.scanCount} scan', Icons.cloud_outlined, ChC.teal600),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildStatCard('Streak', '${p.streak} Hari', 'Konsistensi', Icons.local_fire_department, Colors.orange),
+              child: _buildStatCard(t, 'Streak', '${p.streak} Hari', 'Konsistensi', Icons.local_fire_department_rounded, ChC.warn),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildStatCard('Total XP', '${p.totalXp} XP', 'Level ${p.level}', Icons.bolt, Colors.amber.shade800),
+              child: _buildStatCard(t, 'Total XP', '${p.totalXp} XP', 'Level ${p.level}', Icons.bolt_rounded, ChC.blue500),
             ),
           ],
         ),
-        const SizedBox(height: 24),
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.grey.shade200),
-          ),
+        const SizedBox(height: 18),
+        Raise(
+          radius: 24,
+          padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_camera_outlined, color: Color(0xFF16A34A)),
-                title: const Text('Total Makanan Dipindai'),
-                trailing: Text('${p.scanCount} kali', style: const TextStyle(fontWeight: FontWeight.bold)),
+                leading: const Icon(Icons.photo_camera_outlined, color: ChC.green500),
+                title: Text('Total Makanan Dipindai', style: nunito(14, t.text, w: FontWeight.w800)),
+                trailing: Text('${p.scanCount} kali', style: fredoka(15, t.text)),
               ),
-              const Divider(height: 1),
+              Divider(height: 1, color: t.border),
               ListTile(
-                leading: const Icon(Icons.calendar_today_outlined, color: Colors.blue),
-                title: const Text('Hari Aktif Mencatat'),
-                trailing: Text('${p.activeDays} hari', style: const TextStyle(fontWeight: FontWeight.bold)),
+                leading: const Icon(Icons.calendar_today_outlined, color: ChC.blue500),
+                title: Text('Hari Aktif Mencatat', style: nunito(14, t.text, w: FontWeight.w800)),
+                trailing: Text('${p.activeDays} hari', style: fredoka(15, t.text)),
               ),
-              const Divider(height: 1),
+              Divider(height: 1, color: t.border),
               ListTile(
-                leading: const Icon(Icons.school_outlined, color: Colors.purple),
-                title: const Text('Afiliasi Kampus'),
-                subtitle: Text(p.campus ?? 'Universitas Indonesia'),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Keluar Akun', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                onTap: _handleLogout,
+                leading: const Icon(Icons.school_outlined, color: ChC.teal600),
+                title: Text('Afiliasi Kampus', style: nunito(14, t.text, w: FontWeight.w800)),
+                subtitle: Text(p.campus ?? 'Universitas Indonesia', style: nunito(12.5, t.text2)),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: ChunkyButton(
+            label: 'Keluar Akun',
+            kind: ChBtnKind.ghost,
+            onPressed: _handleLogout,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildLoggedOutView() {
+  Widget _buildLoggedOutView(ChT t) {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
           children: [
-            const SizedBox(height: 20),
-            CircleAvatar(
-              radius: 50,
-              backgroundColor: Colors.green.shade50,
-              child: ClipOval(
-                child: Image.asset(
-                  'assets/images/menyapa.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person_outline, size: 54, color: Color(0xFF16A34A)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Belum Masuk Akun',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Masuk untuk menyinkronkan jejak karbon makanan, level avatar, dan perolehan badge kamu ke server.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF16A34A),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: () async {
-                      final ok = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
-                      );
-                      if (ok == true) _loadProfile();
-                    },
-                    child: const Text('Masuk', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Raise(
+              radius: 26,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Image.asset(
+                    'assets/images/logo.png',
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Mascot(pose: 'menyapa', size: 100),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF16A34A),
-                      side: const BorderSide(color: Color(0xFF16A34A)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                      );
-                      _loadProfile();
-                    },
-                    child: const Text('Daftar', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 14),
+                  Text('Belum Masuk Akun', style: fredoka(22, t.text)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Masuk untuk menyinkronkan jejak karbon makanan, level avatar, dan perolehan badge kamu ke server.',
+                    textAlign: TextAlign.center,
+                    style: nunito(13.5, t.text2),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-            Card(
-              elevation: 0,
-              color: Colors.grey.shade50,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: Colors.grey.shade200),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline, color: Color(0xFF16A34A)),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Kamu tetap dapat menggunakan fitur scan dan membaca edukasi, namun data log akan tersimpan secara lokal sampai kamu masuk.',
-                        style: TextStyle(fontSize: 12),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChunkyButton(
+                          label: 'Masuk',
+                          kind: ChBtnKind.cta,
+                          onPressed: () async {
+                            final ok = await Navigator.push<bool>(
+                              context,
+                              MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            );
+                            if (ok == true) _loadProfile();
+                          },
+                        ),
                       ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ChunkyButton(
+                          label: 'Daftar',
+                          kind: ChBtnKind.ok,
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                            );
+                            _loadProfile();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Raise(
+              radius: 20,
+              depth: 4,
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded, color: ChC.teal600),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Masuk menggunakan akun web Suap.in kamu untuk melihat statistik dan progres secara sinkron.',
+                      style: nunito(12.5, t.text2),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -333,23 +309,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildStatCard(String label, String value, String subtitle, IconData icon, [Color? iconColor]) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
+  Widget _buildStatCard(
+    ChT t,
+    String label,
+    String value,
+    String subtitle,
+    IconData icon,
+    Color iconColor,
+  ) {
+    return Raise(
+      radius: 20,
+      depth: 4,
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: iconColor ?? const Color(0xFF16A34A)),
+          Icon(icon, size: 22, color: iconColor),
           const SizedBox(height: 8),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          Text(value, style: fredoka(16, t.text)),
           const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.black87)),
-          Text(subtitle, style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+          Text(label, style: nunito(11.5, t.text, w: FontWeight.w800)),
+          Text(subtitle, style: nunito(10.5, t.text2)),
         ],
       ),
     );

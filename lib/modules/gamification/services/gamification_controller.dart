@@ -43,7 +43,7 @@ class DashboardController extends ChangeNotifier {
 
     try {
       final dynamic res = await request
-          .get(ApiConfig.endpoint('/gamification/api/user/game_profile/'))
+          .get(ApiConfig.endpoint('/api/user/game_profile/'))
           .timeout(_timeout);
 
       if (res is! Map<String, dynamic>) {
@@ -83,7 +83,7 @@ class DashboardController extends ChangeNotifier {
   Future<void> _loadBadges() async {
     try {
       final dynamic res = await request
-          .get(ApiConfig.endpoint('/gamification/api/user/badges/'))
+          .get(ApiConfig.endpoint('/api/user/badges/'))
           .timeout(_timeout);
 
       if (res is! Map<String, dynamic> || res.containsKey('detail')) {
@@ -114,7 +114,7 @@ class DashboardController extends ChangeNotifier {
       // CookieRequest tidak punya delete(); backend menyediakan hapus lewat POST.
       final dynamic res = await request
           .post(
-            ApiConfig.endpoint('/gamification/api/badges/$code/delete/'),
+            ApiConfig.endpoint('/api/badges/$code/delete/'),
             {},
           )
           .timeout(_timeout);
@@ -141,7 +141,7 @@ class DashboardController extends ChangeNotifier {
   }) async {
     try {
       final dynamic body = await request.postJson(
-        ApiConfig.endpoint('gamification/api/badges/'),
+        ApiConfig.endpoint('/api/badges/'),
         jsonEncode(data),
       );
 

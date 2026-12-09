@@ -116,6 +116,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildProfileCard(GameProfile p) {
+    final t = ChT.light;
     final level = p.level.current;
     final totalXp = p.level.totalXP;
     final tier = p.level.tier;
@@ -123,23 +124,9 @@ class _DashboardPageState extends State<DashboardPage> {
     final xpCurrent = p.level.xpProgress.current;
     final xpNeeded = p.level.xpProgress.needed;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const RadialGradient(
-          colors: [Color.fromARGB(255, 125, 205, 200), Colors.white],
-          center: Alignment.topRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: _green.withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return Raise(
+      radius: 26,
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -153,44 +140,37 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     Text(
                       'Level $level · $tier',
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: fredoka(20, t.text),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$totalXp Total XP Terkumpul',
-                      style: const TextStyle(color: Colors.black, fontSize: 14),
+                      style: nunito(13.5, t.text2, w: FontWeight.w800),
                     ),
                   ],
                 ),
               ),
+              Icon(Icons.chevron_right_rounded, color: t.text2),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Progress Level $level',
-                style: const TextStyle(color: Colors.black, fontSize: 13),
+                style: nunito(13, t.text2, w: FontWeight.w800),
               ),
               Text(
                 '$xpCurrent / $xpNeeded XP',
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
+                style: nunito(13, t.text, w: FontWeight.w800),
               ),
             ],
           ),
           const SizedBox(height: 8),
           ProgressBar(
             percentage: xpPercent / 100,
-            duration: Duration(seconds: 8),
+            duration: const Duration(seconds: 2),
           ),
         ],
       ),
@@ -254,25 +234,23 @@ class _DashboardPageState extends State<DashboardPage> {
     required String label,
     required String value,
   }) {
-    return Container(
+    final t = ChT.light;
+    return Raise(
+      radius: 20,
+      depth: 4,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
       child: Column(
         children: [
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            style: fredoka(15, t.text),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+            style: nunito(11.5, t.text2, w: FontWeight.w700),
             textAlign: TextAlign.center,
           ),
         ],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'models/food_models.dart';
 import 'services/scanner_service.dart';
 
@@ -92,7 +93,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('$e'),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: ChC.danger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -101,11 +102,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   void _showAiResultSheet(Uint8List imageBytes, ScanAnalysisResult result) {
     final messenger = ScaffoldMessenger.of(context);
+    final t = ChT.light;
     showModalBottomSheet(
       context: context,
+      backgroundColor: t.bg,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) {
         return _AiScanResultSheet(
@@ -126,7 +129,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     res['message']?.toString() ??
                         'Hasil scan berhasil disimpan ke log!',
                   ),
-                  backgroundColor: const Color(0xFF16A34A),
+                  backgroundColor: ChC.green500,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -137,7 +140,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   content: Text(
                     res['message']?.toString() ?? 'Gagal menyimpan ke server.',
                   ),
-                  backgroundColor: Colors.red.shade700,
+                  backgroundColor: ChC.danger,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -179,7 +182,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: const Text('Gagal menghapus log dari server.'),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: ChC.danger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -188,11 +191,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   void _showManualModal(BuildContext context) {
     final messenger = ScaffoldMessenger.of(context);
+    final t = ChT.light;
     showModalBottomSheet(
       context: context,
+      backgroundColor: t.bg,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) {
         return _ManualFoodDialog(
@@ -213,7 +218,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text('$name berhasil dicatat! (+${co2.toInt()}g CO2)'),
-                  backgroundColor: const Color(0xFF16A34A),
+                  backgroundColor: ChC.green500,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -222,7 +227,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(res['message'] ?? 'Gagal menyimpan ke server.'),
-                  backgroundColor: Colors.red.shade700,
+                  backgroundColor: ChC.danger,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -235,6 +240,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChT.light;
     final progress = (_budget.budgetGrams > 0
             ? (_budget.usedGrams / _budget.budgetGrams)
             : 0.0)
@@ -242,174 +248,148 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final remaining = _budget.remainingGrams;
 
     return Scaffold(
+      backgroundColor: t.bg,
       appBar: AppBar(
-        title: const Text('FoodScan AI & Karbon', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: t.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text('FoodScan AI & Karbon', style: fredoka(24, t.text)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh_rounded, color: t.text2),
             tooltip: 'Segarkan data',
             onPressed: _loadData,
           ),
         ],
       ),
       body: RefreshIndicator(
+        color: ChC.teal500,
         onRefresh: _loadData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Hero scan banner
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.green.shade200),
-                ),
+              // Hero scan banner (neumorphic Raise matching web)
+              Raise(
+                radius: 26,
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   children: [
-                    CircleAvatar(
-                      radius: 36,
-                      backgroundColor: Colors.white,
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/memindai.png',
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Icon(
-                            Icons.photo_camera_outlined,
-                            size: 40,
-                            color: Color(0xFF16A34A),
-                          ),
-                        ),
-                      ),
-                    ),
+                    const Mascot(pose: 'memindai', size: 108),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Pindai Makanan Anda',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: fredoka(22, t.text),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Ambil foto atau pilih dari galeri untuk mendeteksi makanan dan menghitung emisi karbonnya secara otomatis.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                      style: nunito(13.5, t.text2),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     if (_isScanning) ...[
-                      const CircularProgressIndicator(color: Color(0xFF16A34A)),
-                      const SizedBox(height: 8),
-                      const Text(
+                      const CircularProgressIndicator(color: ChC.teal500),
+                      const SizedBox(height: 10),
+                      Text(
                         'Menganalisis foto makanan dengan AI...',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        style: nunito(13.5, t.text, w: FontWeight.w800),
                       ),
                     ] else ...[
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 10,
-                        runSpacing: 10,
+                      Row(
                         children: [
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF16A34A),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          Expanded(
+                            child: ChunkyButton(
+                              label: 'Kamera',
+                              kind: ChBtnKind.ok,
+                              small: true,
+                              icon: 'scan',
+                              onPressed: () => _pickAndScanImage(ImageSource.camera),
                             ),
-                            onPressed: () => _pickAndScanImage(ImageSource.camera),
-                            icon: const Icon(Icons.camera_alt, size: 18),
-                            label: const Text('Buka Kamera'),
                           ),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF16A34A),
-                              side: const BorderSide(color: Color(0xFF16A34A)),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ChunkyButton(
+                              label: 'Galeri',
+                              kind: ChBtnKind.cta,
+                              small: true,
+                              onPressed: () => _pickAndScanImage(ImageSource.gallery),
                             ),
-                            onPressed: () => _pickAndScanImage(ImageSource.gallery),
-                            icon: const Icon(Icons.photo_library_outlined, size: 18),
-                            label: const Text('Galeri'),
-                          ),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.grey.shade800,
-                              side: BorderSide(color: Colors.grey.shade400),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            onPressed: () => _showManualModal(context),
-                            icon: const Icon(Icons.restaurant_menu, size: 18),
-                            label: const Text('Input Menu'),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ChunkyButton(
+                          label: 'Pilih Menu / Input Manual',
+                          kind: ChBtnKind.ghost,
+                          small: true,
+                          onPressed: () => _showManualModal(context),
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
               // Carbon Budget card
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
+              Raise(
+                radius: 24,
+                depth: 5,
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Anggaran Karbon Hari Ini', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Anggaran Karbon Hari Ini', style: fredoka(17, t.text)),
                         Text(
                           '${_budget.usedGrams.toInt()} / ${_budget.budgetGrams.toInt()} g CO2',
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w600),
+                          style: nunito(13, t.text2, w: FontWeight.w800),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: progress,
-                      backgroundColor: Colors.grey.shade200,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        progress > 0.85 ? Colors.red : const Color(0xFF16A34A),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        backgroundColor: t.bg,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          progress > 0.85 ? ChC.danger : ChC.green500,
+                        ),
+                        minHeight: 12,
                       ),
-                      minHeight: 10,
-                      borderRadius: BorderRadius.circular(5),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Text(
                       remaining > 0
                           ? 'Sisa kuota: ${remaining.toInt()} g CO2 (${((1.0 - progress) * 100).toInt()}% tersisa)'
                           : 'Peringatan: Kamu telah melebihi batas anggaran karbon harian!',
-                      style: TextStyle(
-                        color: remaining > 0 ? Colors.green.shade800 : Colors.red.shade800,
-                        fontSize: 12,
-                        fontWeight: remaining > 0 ? FontWeight.w500 : FontWeight.bold,
+                      style: nunito(
+                        12.5,
+                        remaining > 0 ? ChC.green700 : ChC.danger,
+                        w: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
               // Logs header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Riwayat Log Makanan',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
+                  Text('Riwayat Log Makanan', style: fredoka(19, t.text)),
                   Text(
                     '${_logs.length} catatan',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                    style: nunito(12.5, t.text2, w: FontWeight.w800),
                   ),
                 ],
               ),
@@ -418,75 +398,80 @@ class _ScannerScreenState extends State<ScannerScreen> {
               if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator(color: Color(0xFF16A34A))),
+                  child: Center(child: CircularProgressIndicator(color: ChC.teal500)),
                 )
               else if (_logs.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
+                Raise(
+                  radius: 22,
+                  depth: 4,
+                  padding: const EdgeInsets.all(28),
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(Icons.restaurant_outlined, size: 40, color: Colors.grey.shade400),
+                        Icon(Icons.restaurant_outlined, size: 40, color: t.text2),
                         const SizedBox(height: 8),
                         Text(
                           'Belum ada catatan makanan hari ini.',
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                          style: nunito(14, t.text, w: FontWeight.w800),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Pindai piring makanmu untuk memulai!',
-                          style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
+                          style: nunito(12.5, t.text2),
                         ),
                       ],
                     ),
                   ),
                 )
               else
-                ListView.builder(
+                ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _logs.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final log = _logs[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.grey.shade200),
-                      ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.green.shade50,
-                          child: const Icon(Icons.eco, color: Color(0xFF16A34A)),
-                        ),
-                        title: Text(log.foodName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(
-                          '${log.scannedAt.hour.toString().padLeft(2, '0')}:${log.scannedAt.minute.toString().padLeft(2, '0')} • ~ ${log.analogy}',
-                          style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '+${log.co2Grams.toInt()}g',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: log.co2Grams > 800 ? Colors.red.shade700 : Colors.green.shade700,
-                              ),
+                    return Raise(
+                      radius: 20,
+                      depth: 4,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: ChC.green50,
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
-                              onPressed: () => _deleteLog(log),
+                            child: const Icon(Icons.eco_rounded, color: ChC.green600),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(log.foodName, style: nunito(14.5, t.text, w: FontWeight.w800)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${log.scannedAt.hour.toString().padLeft(2, '0')}:${log.scannedAt.minute.toString().padLeft(2, '0')} • ~ ${log.analogy}',
+                                  style: nunito(12, t.text2),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                          Text(
+                            '+${log.co2Grams.toInt()}g',
+                            style: fredoka(
+                              15,
+                              log.co2Grams > 800 ? ChC.danger : ChC.green600,
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.delete_outline_rounded, size: 20, color: t.text2),
+                            onPressed: () => _deleteLog(log),
+                          ),
+                        ],
                       ),
                     );
                   },
@@ -519,6 +504,7 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChT.light;
     final result = widget.result;
     return DraggableScrollableSheet(
       expand: false,
@@ -533,19 +519,16 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Hasil Deteksi AI',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
+                Text('Hasil Deteksi AI', style: fredoka(20, t.text)),
                 IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: Icon(Icons.close_rounded, color: t.text2),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               child: Image.memory(
                 widget.imageBytes,
                 height: 180,
@@ -554,82 +537,91 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            Container(
+            Raise(
+              radius: 18,
+              depth: 4,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.green.shade200),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Total: ${result.totalCo2Grams.toInt()} g CO2',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      Chip(
-                        label: Text(
-                          '+${result.xpEarned} XP',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                      Text('Total: ${result.totalCo2Grams.toInt()} g CO2', style: fredoka(18, t.text)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: ChC.green50,
+                          borderRadius: BorderRadius.circular(99),
                         ),
-                        backgroundColor: Colors.white,
+                        child: Text('+${result.xpEarned} XP', style: nunito(12, ChC.green700, w: FontWeight.w800)),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     '${result.statusLabel} • ${result.analogy}',
-                    style: TextStyle(fontSize: 12, color: Colors.green.shade900),
+                    style: nunito(12.5, ChC.teal700, w: FontWeight.w700),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
-              'Item Terdeteksi',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
+            Text('Item Terdeteksi', style: fredoka(16, t.text)),
             const SizedBox(height: 8),
             ...result.detectedItems.map(
-              (item) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFDCFCE7),
-                  child: Icon(Icons.fastfood_outlined, color: Color(0xFF16A34A), size: 18),
-                ),
-                title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(
-                  item.servingDescription.isNotEmpty
-                      ? '${item.servingDescription} • ${item.analogy}'
-                      : item.analogy,
-                  style: const TextStyle(fontSize: 12),
-                ),
-                trailing: Text(
-                  '${item.co2Grams.toInt()}g CO2',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Raise(
+                  radius: 16,
+                  depth: 3,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: ChC.green50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.fastfood_outlined, color: ChC.green600, size: 18),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item.name, style: nunito(14, t.text, w: FontWeight.w800)),
+                            Text(
+                              item.servingDescription.isNotEmpty
+                                  ? '${item.servingDescription} • ${item.analogy}'
+                                  : item.analogy,
+                              style: nunito(12, t.text2),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text('${item.co2Grams.toInt()}g CO2', style: fredoka(14, ChC.green600)),
+                    ],
+                  ),
                 ),
               ),
             ),
             if (result.alternativeSuggestion.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
+              const SizedBox(height: 8),
+              Raise(
+                radius: 16,
+                depth: 3,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.amber.shade200),
-                ),
                 child: Row(
                   children: [
-                    Icon(Icons.lightbulb_outline, color: Colors.amber.shade800),
+                    const Icon(Icons.lightbulb_outline_rounded, color: ChC.warn),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Saran alternatif: ${result.alternativeSuggestion}',
-                        style: const TextStyle(fontSize: 12),
+                        style: nunito(12.5, t.text),
                       ),
                     ),
                   ],
@@ -637,13 +629,9 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
               ),
             ],
             const SizedBox(height: 18),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
+            ChunkyButton(
+              label: _saving ? 'Menyimpan...' : 'Simpan ke Log Harian',
+              kind: ChBtnKind.ok,
               onPressed: _saving || result.detectedItems.isEmpty
                   ? null
                   : () async {
@@ -651,13 +639,6 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                       await widget.onConfirmSave(result.detectedItems);
                       if (context.mounted) Navigator.pop(context);
                     },
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                    )
-                  : const Text('Simpan ke Log Harian', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         );
@@ -726,6 +707,7 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChT.light;
     final co2 = _isCustom
         ? (double.tryParse(_customCo2Controller.text) ?? 0.0)
         : (_selectedItem?.co2PerServingGrams ?? 0.0);
@@ -745,11 +727,11 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Catat Makanan',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Text('Catat Makanan', style: fredoka(20, t.text)),
+              IconButton(
+                icon: Icon(Icons.close_rounded, color: t.text2),
+                onPressed: () => Navigator.pop(context),
               ),
-              IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
             ],
           ),
           const SizedBox(height: 12),
@@ -757,19 +739,19 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
             children: [
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('Pilih dari Menu'),
+                  label: Text('Pilih dari Menu', style: nunito(13, t.text, w: FontWeight.w800)),
                   selected: !_isCustom,
                   onSelected: (val) => setState(() => _isCustom = !val),
-                  selectedColor: const Color(0xFFDCFCE7),
+                  selectedColor: ChC.teal100,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('Input Kustom'),
+                  label: Text('Input Kustom', style: nunito(13, t.text, w: FontWeight.w800)),
                   selected: _isCustom,
                   onSelected: (val) => setState(() => _isCustom = val),
-                  selectedColor: const Color(0xFFDCFCE7),
+                  selectedColor: ChC.teal100,
                 ),
               ),
             ],
@@ -780,12 +762,14 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
               initialValue: _selectedItem,
               decoration: InputDecoration(
                 labelText: 'Katalog Makanan Indonesia',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                filled: true,
+                fillColor: t.surface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
               ),
               items: widget.catalog.map((item) {
                 return DropdownMenuItem<FoodItem>(
                   value: item,
-                  child: Text('${item.name} (${item.co2PerServingGrams.toInt()}g CO2)'),
+                  child: Text('${item.name} (${item.co2PerServingGrams.toInt()}g CO2)', style: nunito(13.5, t.text)),
                 );
               }).toList(),
               onChanged: (val) => setState(() => _selectedItem = val),
@@ -795,7 +779,9 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
               controller: _customNameController,
               decoration: InputDecoration(
                 labelText: 'Nama Makanan',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                filled: true,
+                fillColor: t.surface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
               ),
             ),
             const SizedBox(height: 10),
@@ -805,48 +791,36 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
               decoration: InputDecoration(
                 labelText: 'Estimasi Emisi (gram CO2)',
                 hintText: 'Contoh: 500',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                filled: true,
+                fillColor: t.surface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
               ),
               onChanged: (_) => setState(() {}),
             ),
           ],
           const SizedBox(height: 16),
-          Container(
+          Raise(
+            radius: 16,
+            depth: 3,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.green.shade50,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.green.shade200),
-            ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, color: Color(0xFF16A34A)),
+                const Icon(Icons.info_outline_rounded, color: ChC.green600),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Estimasi Emisi: ${co2.toInt()} g CO2\n(Setara berkendara motor $analogy km)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                    style: nunito(12.5, t.text, w: FontWeight.w700),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
+          ChunkyButton(
+            label: _isSubmitting ? 'Menyimpan...' : 'Catat ke Log Karbon',
+            kind: ChBtnKind.ok,
             onPressed: _isSubmitting ? null : _submit,
-            child: _isSubmitting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                  )
-                : const Text('Catat ke Log Karbon', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
