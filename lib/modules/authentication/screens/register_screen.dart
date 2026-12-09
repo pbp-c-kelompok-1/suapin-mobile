@@ -74,25 +74,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  InputDecoration _inputDecoration(ChT t, String label, IconData icon, {Widget? suffix}) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: nunito(13.5, t.text2, w: FontWeight.w700),
-      prefixIcon: Icon(icon, color: ChC.teal600),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: t.surface2,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: t.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: t.shD),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: ChC.teal500, width: 2),
+  Widget _neuField(
+    ChT t, {
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType? keyboardType,
+    bool obscureText = false,
+    Widget? suffix,
+    String? Function(String?)? validator,
+  }) {
+    return InsetBox(
+      radius: 18,
+      depth: 4,
+      blur: 8,
+      color: t.surface2,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        obscureText: obscureText,
+        style: nunito(14.5, t.text, w: FontWeight.w700),
+        validator: validator,
+        decoration: InputDecoration(
+          hintText: label,
+          hintStyle: nunito(13.5, t.text2, w: FontWeight.w700),
+          prefixIcon: Icon(icon, color: ChC.teal600),
+          suffixIcon: suffix,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          errorBorder: InputBorder.none,
+          focusedErrorBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        ),
       ),
     );
   }
@@ -105,6 +120,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       appBar: AppBar(
         backgroundColor: t.bg,
         elevation: 0,
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16, top: 6, bottom: 6),
+          child: GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Raise(
+              radius: 14,
+              depth: 5,
+              padding: EdgeInsets.zero,
+              child: Icon(Icons.arrow_back_rounded, color: t.text, size: 22),
+            ),
+          ),
+        ),
         title: Text('Buat Akun Baru', style: fredoka(22, t.text)),
       ),
       body: Center(
@@ -147,10 +175,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: nunito(13.5, t.text2),
                     ),
                     const SizedBox(height: 24),
-                    TextFormField(
+                    _neuField(
+                      t,
                       controller: _usernameController,
-                      style: nunito(14.5, t.text, w: FontWeight.w700),
-                      decoration: _inputDecoration(t, 'Username', Icons.person_outline_rounded),
+                      label: 'Username',
+                      icon: Icons.person_outline_rounded,
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) return 'Username wajib diisi';
                         if (v.trim().length < 3) return 'Minimal 3 karakter';
@@ -158,11 +187,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    TextFormField(
+                    _neuField(
+                      t,
                       controller: _emailController,
+                      label: 'Email',
+                      icon: Icons.email_outlined,
                       keyboardType: TextInputType.emailAddress,
-                      style: nunito(14.5, t.text, w: FontWeight.w700),
-                      decoration: _inputDecoration(t, 'Email', Icons.email_outlined),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) return 'Email wajib diisi';
                         if (!v.contains('@')) return 'Format email tidak valid';
@@ -170,21 +200,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    TextFormField(
+                    _neuField(
+                      t,
                       controller: _passwordController,
+                      label: 'Password',
+                      icon: Icons.lock_outline_rounded,
                       obscureText: _obscurePassword,
-                      style: nunito(14.5, t.text, w: FontWeight.w700),
-                      decoration: _inputDecoration(
-                        t,
-                        'Password',
-                        Icons.lock_outline_rounded,
-                        suffix: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                            color: t.text2,
-                          ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      suffix: IconButton(
+                        icon: Icon(
+                          _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                          color: t.text2,
                         ),
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                       ),
                       validator: (v) {
                         if (v == null || v.isEmpty) return 'Password wajib diisi';
@@ -193,11 +220,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    TextFormField(
+                    _neuField(
+                      t,
                       controller: _confirmController,
+                      label: 'Konfirmasi Password',
+                      icon: Icons.lock_reset_rounded,
                       obscureText: _obscurePassword,
-                      style: nunito(14.5, t.text, w: FontWeight.w700),
-                      decoration: _inputDecoration(t, 'Konfirmasi Password', Icons.lock_reset_rounded),
                       validator: (v) {
                         if (v != _passwordController.text) return 'Konfirmasi password tidak cocok';
                         return null;
