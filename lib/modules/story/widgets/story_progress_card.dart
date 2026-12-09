@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import '../models/story_models.dart';
 
@@ -12,83 +13,68 @@ class StoryProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'PERJALANANMU',
-              style: TextStyle(
-                color: _teal,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.3,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    progress.tierName,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF142820),
-                    ),
-                  ),
+    final t = ChT.light;
+    return Raise(
+      radius: 24,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'PERJALANANMU',
+            style: nunito(12, _teal, w: FontWeight.w800).copyWith(letterSpacing: 1.3),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  progress.tierName,
+                  style: fredoka(22, t.text),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _mint,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Lv ${progress.level}',
-                    style: const TextStyle(
-                      color: _teal,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: LinearProgressIndicator(
-                value: progress.progress,
-                minHeight: 12,
-                color: _teal,
-                backgroundColor: const Color(0xFFD9EBE3),
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: _mint,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'Lv ${progress.level}',
+                  style: nunito(13, _teal, w: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: progress.progress,
+              minHeight: 12,
+              color: _teal,
+              backgroundColor: const Color(0xFFD9EBE3),
             ),
-            const SizedBox(height: 12),
-            Text(
-              progress.isMaxLevel
-                  ? 'Level maksimum tercapai!'
-                  : '${progress.xpCurrent} / '
-                        '${progress.xpNeeded} XP · '
-                        '${progress.remainingXp} XP lagi ke '
-                        'Level ${progress.level + 1}',
-              style: const TextStyle(fontSize: 13, color: Color(0xFF52645C)),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Total XP: ${progress.totalXp}',
-              style: const TextStyle(color: _teal, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            progress.isMaxLevel
+                ? 'Level maksimum tercapai!'
+                : '${progress.xpCurrent} / '
+                      '${progress.xpNeeded} XP · '
+                      '${progress.remainingXp} XP lagi ke '
+                      'Level ${progress.level + 1}',
+            style: nunito(13, t.text2),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Total XP: ${progress.totalXp}',
+            style: nunito(13.5, _teal, w: FontWeight.w800),
+          ),
+        ],
       ),
     );
   }

@@ -31,6 +31,8 @@ class DashboardController extends ChangeNotifier {
       notifyListeners();
     }
 
+    await request.init();
+
     if (!request.loggedIn) {
       profile = null;
       badges = [];
