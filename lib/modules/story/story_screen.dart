@@ -23,7 +23,6 @@ class _StoryScreenState extends State<StoryScreen> {
   String _filter = 'all';
   int _refreshVersion = 0;
 
-  static const Color _background = Color(0xFFE7F5EE);
   static const Color _teal = Color(0xFF0C7775);
 
   List<StoryComic> _filterComics(List<StoryComic> comics) {
@@ -69,21 +68,25 @@ class _StoryScreenState extends State<StoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     final request = context.watch<CookieRequest>();
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: t.bg,
       appBar: AppBar(
-        backgroundColor: _background,
+        backgroundColor: t.bg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
-          'Story',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text('Story', style: fredoka(24, t.text)),
         actions: [
           IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
+          IconButton(
             tooltip: 'Tantangan 1v1',
-            icon: const Icon(Icons.people_outline),
+            icon: Icon(Icons.people_outline, color: t.text2),
             onPressed: _openChallenges,
           ),
         ],

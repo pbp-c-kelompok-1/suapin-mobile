@@ -71,10 +71,10 @@ class _ChallengeScreenState extends State<ChallengeScreen>
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Raise(
-        radius: 26,
-        depth: 8,
+        radius: 24,
+        depth: 5,
         padding: const EdgeInsets.all(6),
         child: Row(
           children: List.generate(items.length, (i) {
@@ -88,21 +88,21 @@ class _ChallengeScreenState extends State<ChallengeScreen>
                   setState(() {});
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                   decoration: BoxDecoration(
                     color: active ? (t.isDark ? ChC.teal700.withValues(alpha: 0.35) : ChC.teal50) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                     boxShadow: active
                         ? [
                             BoxShadow(
-                              color: t.shD.withValues(alpha: 0.65),
+                              color: t.shD.withValues(alpha: 0.6),
                               offset: const Offset(2, 2),
-                              blurRadius: 6,
+                              blurRadius: 5,
                             ),
                             BoxShadow(
                               color: t.shL,
                               offset: const Offset(-2, -2),
-                              blurRadius: 6,
+                              blurRadius: 5,
                             ),
                           ]
                         : null,
