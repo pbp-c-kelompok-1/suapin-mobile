@@ -92,25 +92,27 @@ class _BadgesPageState extends State<BadgesPage> {
   Widget build(BuildContext context) {
     final c = widget.c;
 
+    final t = ChScope.of(context);
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
-            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
+            .apply(fontFamily: fredoka(15, t.text).fontFamily),
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             'Lencana',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: fredoka(22, t.text),
           ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
+          backgroundColor: t.bg,
+          foregroundColor: t.text,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           actions: [
-            IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
+            IconButton(icon: Icon(Icons.refresh, color: t.text2), onPressed: c.load),
           ],
         ),
-        backgroundColor: const Color(0xFFEAF7F1),
+        backgroundColor: t.bg,
         body: AnimatedBuilder(
           animation: c,
           builder: (context, _) {
@@ -179,18 +181,15 @@ class _BadgesPageState extends State<BadgesPage> {
             items: locked,
           ),
         if (locked.isEmpty && unlocked.isEmpty)
-          Container(
-            width: double.infinity,
+          Raise(
+            radius: 16,
+            depth: 4,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
             child: Text(
               _hasFilter
                   ? 'Tidak ada lencana terkunci yang sesuai penelusuranmu.'
                   : 'Gagal memuat lencana.',
+              style: nunito(13.5, ChScope.of(context).text2),
             ),
           ),
         const SizedBox(height: 16),

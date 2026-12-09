@@ -110,20 +110,21 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
   }
 
   BoxDecoration _cardDecoration() {
+    final t = ChScope.of(context);
     return BoxDecoration(
-      color: Colors.white,
+      color: t.surface,
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: const Color(0xFFDCEAE3)),
+      border: Border.all(color: t.border),
       boxShadow: [
         BoxShadow(
-          color: _teal.withValues(alpha: 0.12),
-          blurRadius: 18,
+          color: t.shD,
+          blurRadius: 16,
           offset: const Offset(5, 8),
         ),
-        const BoxShadow(
-          color: Colors.white,
+        BoxShadow(
+          color: t.shL,
           blurRadius: 12,
-          offset: Offset(-4, -4),
+          offset: const Offset(-4, -4),
         ),
       ],
     );
