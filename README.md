@@ -199,8 +199,9 @@ Logo resmi **Suap.in** dibuat khusus oleh tim dengan tiga elemen utama:
 
 Aplikasi Suap.in Mobile dapat diunduh dan dipasang di Android Emulator maupun perangkat Android melalui tautan berikut:
 
-- **[Unduh Suap.in Mobile APK v1.0.0 (Direct Download)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases/download/v1.0.0/suapin-mobile-release.apk)**
+- **[Unduh Suap.in Mobile APK v1.0.0 — GitHub Releases (Direct Download)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases/download/v1.0.0/suapin-mobile-release.apk)**
 - **[Halaman Rilis GitHub (GitHub Releases)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases)**
+- **[Unduh Suap.in Mobile APK — Bitrise Public Install Page](https://app.bitrise.io/app/805a3ddd-2236-4af9-80cf-3cf2b2d3e936/installable-artifacts/fec5b6d578c23b5f/public-install-page/0a41c70e2d2073de07cff7066d1e96ea)**
 
 ---
 

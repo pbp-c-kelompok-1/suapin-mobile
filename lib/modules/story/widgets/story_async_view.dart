@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 
 import '../services/story_service.dart';
 
@@ -43,17 +45,21 @@ class _StoryAsyncViewState<T> extends State<StoryAsyncView<T>> {
       }
       if (snapshot.hasError) {
         final error = snapshot.error;
-        final needsLogin = error is StoryApiException && error.needsLogin;
+        final loggedIn = context.watch<CookieRequest>().loggedIn;
+        final needsLogin =
+            !loggedIn || (error is StoryApiException && error.needsLogin);
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: StoryMessage(
             icon: needsLogin ? Icons.login : Icons.cloud_off_outlined,
             title: needsLogin
-                ? 'Masuk untuk membuka Story'
+                ? 'Kamu Belum Masuk Akun'
                 : 'Story gagal dimuat',
-            message: error is StoryApiException
-                ? error.message
-                : 'Terjadi kesalahan. Silakan coba lagi.',
+            message: needsLogin
+                ? 'Silakan masuk akun terlebih dahulu untuk mengakses Story & Tantangan 1v1.'
+                : (error is StoryApiException
+                    ? error.message
+                    : 'Terjadi kesalahan. Silakan coba lagi.'),
             onRetry: _reload,
           ),
         );

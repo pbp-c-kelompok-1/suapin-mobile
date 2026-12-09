@@ -42,10 +42,20 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _loadData({bool silent = false}) async {
+    final request = context.read<CookieRequest>();
+    if (!request.loggedIn) {
+      if (mounted) {
+        setState(() {
+          _budget = CarbonBudgetModel.fallback();
+          _logs = [];
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     if (!silent) {
       setState(() => _isLoading = true);
     }
-    final request = context.read<CookieRequest>();
     final service = ScannerService(request);
 
     final results = await Future.wait([
@@ -257,11 +267,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   Widget build(BuildContext context) {
     final t = ChT.light;
-    final progress = (_budget.budgetGrams > 0
-            ? (_budget.usedGrams / _budget.budgetGrams)
+    final isLoggedIn = context.watch<CookieRequest>().loggedIn;
+    final budget = isLoggedIn ? _budget : CarbonBudgetModel.fallback();
+    final logs = isLoggedIn ? _logs : const <FoodLogEntry>[];
+    final progress = (budget.budgetGrams > 0
+            ? (budget.usedGrams / budget.budgetGrams)
             : 0.0)
         .clamp(0.0, 1.0);
-    final remaining = _budget.remainingGrams;
+    final remaining = budget.remainingGrams;
 
     return Scaffold(
       backgroundColor: t.bg,
@@ -365,7 +378,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       children: [
                         Text('Anggaran Karbon Hari Ini', style: fredoka(17, t.text)),
                         Text(
-                          '${_budget.usedGrams.toInt()} / ${_budget.budgetGrams.toInt()} g CO2',
+                          '${budget.usedGrams.toInt()} / ${budget.budgetGrams.toInt()} g CO2',
                           style: nunito(13, t.text2, w: FontWeight.w800),
                         ),
                       ],
@@ -404,19 +417,43 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 children: [
                   Text('Riwayat Log Makanan', style: fredoka(19, t.text)),
                   Text(
-                    '${_logs.length} catatan',
+                    '${logs.length} catatan',
                     style: nunito(12.5, t.text2, w: FontWeight.w800),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              if (_isLoading)
+              if (!isLoggedIn)
+                Raise(
+                  radius: 22,
+                  depth: 4,
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(Icons.lock_outline_rounded, size: 38, color: ChC.teal600),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Kamu belum masuk akun',
+                          style: nunito(14.5, t.text, w: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Silakan masuk akun terlebih dahulu untuk menyimpan dan melihat riwayat makananmu.',
+                          textAlign: TextAlign.center,
+                          style: nunito(12.5, t.text2),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator(color: ChC.teal500)),
                 )
-              else if (_logs.isEmpty)
+              else if (logs.isEmpty)
                 Raise(
                   radius: 22,
                   depth: 4,
@@ -443,10 +480,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _logs.length,
+                  itemCount: logs.length,
                   separatorBuilder: (context, index) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    final log = _logs[index];
+                    final log = logs[index];
                     return Raise(
                       radius: 20,
                       depth: 4,
