@@ -145,10 +145,10 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 
 | Modul | Endpoint | Method | Keterangan Fungsi |
 |---|---|:---:|---|
-| **Authentication** | `/auth/login/` | `POST` | Autentikasi dan masuk ke akun pengguna |
-| | `/auth/register/` | `POST` | Pendaftaran akun baru pengguna |
-| | `/auth/logout/` | `POST` | Keluar dari sesi login aktif |
-| | `/auth/profile/<username>/` | `GET` | Mengambil data profil dan avatar pengguna |
+| **Authentication** | `/auth/api/login/` | `POST` | Autentikasi dan masuk ke akun pengguna |
+| | `/auth/api/register/` | `POST` | Pendaftaran akun baru pengguna |
+| | `/auth/api/logout/` | `POST` | Keluar dari sesi login aktif |
+| | `/auth/api/profile/` | `GET` | Mengambil profil pengguna yang sedang masuk |
 | **Scanner** | `/scanner/api/scan/` | `POST` | Menganalisis foto makanan dengan AI dan mengembalikan estimasi emisi CO2 |
 | | `/scanner/api/budget/` | `GET` | Mengambil data batas anggaran karbon harian & pemakaian |
 | | `/scanner/api/items/` | `GET` | Mengambil daftar katalog emisi makanan |
@@ -157,7 +157,7 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 | | `/scanner/api/logs/<id>/delete/` | `POST` | Menghapus catatan log makanan dan memperbarui sisa kuota |
 | **Gamification** | `/api/badges/` | `GET` | Mengambil seluruh daftar lencana yang tersedia |
 | | `/api/user/badges/` | `GET` | Mengambil koleksi lencana milik pengguna |
-| | `/api/user/game_profile` | `GET` | Mengambil progres level, XP, dan status streak |
+| | `/api/user/game_profile/` | `GET` | Mengambil progres level, XP, dan status streak |
 | **Social** | `/social/api/leaderboard/` | `GET` | Mengambil peringkat emisi (filter teman/fakultas/kampus) |
 | | `/social/api/campus-war/` | `GET` | Mengambil klasemen perolehan skor Campus War |
 | | `/social/api/friends/` | `GET` | Mengambil daftar teman dan pencarian akun |
@@ -172,13 +172,22 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 | | `/social/api/community/my-logs/` | `GET` | Mengambil log scan 7 hari terakhir yang bisa dibagikan |
 | | `/social/api/community/share/` | `POST` | Membagikan foto makanan (base64) ke Community |
 | | `/social/api/community/posts/<pk>/delete/` | `POST` | Menghapus foto Community milik sendiri |
-| **Challenge** | `/challenge/api/daily/` | `GET` | Mengambil daftar misi harian (Daily Quests) |
-| | `/challenge/claim-quest/` | `POST` | Mengklaim hadiah XP misi harian yang selesai |
-| | `/challenge/api/data/` | `GET` | Mengambil ringkasan progres dan status tantangan |
-| | `/challenge/report/` | `GET` | Mengambil ringkasan laporan jejak karbon mingguan |
-| **Story** | `/story/` | `GET` | Mengambil daftar bab komik edukatif dan status terbukanya |
-| | `/story/<bab>/` | `GET` | Membaca isi bab komik edukasi per level |
-| | `/story/challenges/` | `GET` | Mengambil daftar duel 1v1 dengan teman |
+| **Challenge** | `/challenge/m/data/` | `GET` | Mengambil data Misi, Laporan, Notifikasi, dan Profil |
+| | `/challenge/m/claim-quest/` | `POST` | Mengklaim hadiah XP misi harian |
+| | `/challenge/m/claim-freeze/` | `POST` | Mengklaim streak freeze |
+| | `/challenge/m/notifications/read/` | `POST` | Menandai satu atau semua notifikasi sebagai dibaca |
+| | `/challenge/m/notifications/dismiss/` | `POST` | Menghapus notifikasi dari daftar |
+| | `/challenge/m/profile/save/` | `POST` | Menyimpan perubahan profil misi |
+| | `/challenge/m/duels/<uuid>/decline/` | `POST` | Menolak tantangan 1v1 dari notifikasi |
+| **Story** | `/story/api/comics/` | `GET` | Mengambil daftar bab komik dan status levelnya |
+| | `/story/api/comics/<bab>/` | `GET` | Membaca isi bab komik yang terbuka |
+| | `/story/api/rewards/` | `GET` | Mengambil daftar milestone reward |
+| | `/story/api/rewards/<id>/claim/` | `POST` | Mengklaim reward milestone |
+| | `/story/api/challenges/` | `GET` | Mengambil daftar duel 1v1 dengan teman |
+| | `/story/api/challenges/create/` | `POST` | Membuat tantangan 1v1 |
+| | `/story/api/challenges/<uuid>/accept/` | `POST` | Menerima tantangan 1v1 |
+| | `/story/api/challenges/<uuid>/cancel/` | `POST` | Membatalkan tantangan 1v1 yang dikirim |
+| | `/story/api/challenges/<uuid>/refresh/` | `POST` | Memperbarui progres atau hasil duel |
 
 ---
 
@@ -200,7 +209,6 @@ Logo resmi **Suap.in** dibuat khusus oleh tim dengan tiga elemen utama:
 Aplikasi Suap.in Mobile dapat diunduh dan dipasang di Android Emulator maupun perangkat Android melalui tautan berikut:
 
 - **[Unduh Suap.in Mobile APK Terbaru — GitHub Releases (Direct Download)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases/download/v1.0.0/suapin-mobile-release.apk)**
-- **[Unduh Suap.in Mobile APK Terbaru — Bitrise Public Install Page](https://app.bitrise.io/app/805a3ddd-2236-4af9-80cf-3cf2b2d3e936/installable-artifacts/e10e6c7614d63dae/public-install-page/f5ad859018350d3602f2bb402c7318d8)**
 - **[Halaman Rilis GitHub (GitHub Releases)](https://github.com/pbp-c-kelompok-1/suapin-mobile/releases)**
 
 ---
