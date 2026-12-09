@@ -109,8 +109,20 @@ class DashboardController extends ChangeNotifier {
           for (final x in res)
             BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
         ];
-        lockedBadges = [];
-        totalBadges = badges.length;
+        final unlockedCodes = badges.map((b) => b.code).toSet();
+        final dynamic allRes = await request
+            .get(ApiConfig.endpoint('/api/badges/'))
+            .timeout(_timeout);
+        if (allRes is List) {
+          lockedBadges = [
+            for (final x in allRes)
+              if (!unlockedCodes.contains((x as Map<String, dynamic>)['code']?.toString() ?? ''))
+                BadgeInfo.fromApi(x, unlocked: false),
+          ];
+        } else {
+          lockedBadges = [];
+        }
+        totalBadges = badges.length + lockedBadges.length;
         badgesFailed = false;
         return;
       }

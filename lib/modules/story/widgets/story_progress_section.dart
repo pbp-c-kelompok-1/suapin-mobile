@@ -46,7 +46,7 @@ class _StoryProgressSectionState extends State<StoryProgressSection> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     return FutureBuilder<StoryProgress>(
       future: _future,
       builder: (context, snapshot) {
@@ -60,9 +60,7 @@ class _StoryProgressSectionState extends State<StoryProgressSection> {
 
         final progress = snapshot.data;
 
-        if (snapshot.hasError ||
-            progress == null ||
-            progress.level != widget.userLevel) {
+        if (snapshot.hasError || progress == null) {
           return Raise(
             radius: 24,
             padding: const EdgeInsets.all(20),
