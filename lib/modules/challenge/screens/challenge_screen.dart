@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 
 import '../services/challenge_controller.dart';
 import '../ui/ch_ui.dart';
@@ -22,20 +23,32 @@ class _ChallengeScreenState extends State<ChallengeScreen>
     with SingleTickerProviderStateMixin {
   late final ChallengeController _c;
   late final TabController _tabs = TabController(length: 4, vsync: this);
-  final _theme = ChThemeController();
+  int _lastSyncEpoch = -1;
 
   @override
   void initState() {
     super.initState();
     _c = ChallengeController(context.read<CookieRequest>());
     _c.load();
+    _tabs.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
+      _c.load(silent: true);
+    }
+    _lastSyncEpoch = syncEpoch;
   }
 
   @override
   void dispose() {
     _tabs.dispose();
     _c.dispose();
-    _theme.dispose();
     super.dispose();
   }
 
@@ -49,93 +62,148 @@ class _ChallengeScreenState extends State<ChallengeScreen>
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ChScope(
-      controller: _theme,
-      child: Builder(builder: (context) {
-        final t = ChScope.of(context);
-        return Scaffold(
-          backgroundColor: t.bg,
-          appBar: AppBar(
-            backgroundColor: t.bg,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            title: Text('Misi & Laporan', style: fredoka(24, t.text)),
-            actions: [
-              IconButton(
-                tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
-                icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
-                onPressed: () => ChScope.ctrl(context).toggle(),
-              ),
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(48),
-              child: ListenableBuilder(
-                listenable: _c,
-                builder: (_, _) {
-                  final unread = _c.data?.unread ?? 0;
-                  return TabBar(
-                    controller: _tabs,
-                    isScrollable: true,
-                    tabAlignment: TabAlignment.start,
-                    labelColor: t.tealText,
-                    unselectedLabelColor: t.text2,
-                    indicatorColor: ChC.teal500,
-                    labelStyle: nunito(13.5, t.tealText, w: FontWeight.w800),
-                    unselectedLabelStyle: nunito(13.5, t.text2, w: FontWeight.w700),
-                    tabs: [
-                      const Tab(text: 'Misi'),
-                      const Tab(text: 'Laporan'),
-                      Tab(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Notifikasi'),
-                            if (unread > 0) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+  Widget _floatingTopBar(ChT t, int unread) {
+    final items = <({IconData icon, String label, int badge})>[
+      (icon: Icons.flag_rounded, label: 'Misi', badge: 0),
+      (icon: Icons.bar_chart_rounded, label: 'Laporan', badge: 0),
+      (icon: Icons.notifications_rounded, label: 'Notif', badge: unread),
+      (icon: Icons.person_outline_rounded, label: 'Target', badge: 0),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Raise(
+        radius: 26,
+        depth: 8,
+        padding: const EdgeInsets.all(6),
+        child: Row(
+          children: List.generate(items.length, (i) {
+            final item = items[i];
+            final active = _tabs.index == i;
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _tabs.animateTo(i);
+                  setState(() {});
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: active ? (t.isDark ? ChC.teal700.withValues(alpha: 0.35) : ChC.teal50) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: active
+                        ? [
+                            BoxShadow(
+                              color: t.shD.withValues(alpha: 0.65),
+                              offset: const Offset(2, 2),
+                              blurRadius: 6,
+                            ),
+                            BoxShadow(
+                              color: t.shL,
+                              offset: const Offset(-2, -2),
+                              blurRadius: 6,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(
+                            item.icon,
+                            size: 19,
+                            color: active ? t.tealText : t.text2,
+                          ),
+                          if (item.badge > 0)
+                            Positioned(
+                              right: -8,
+                              top: -4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                 decoration: BoxDecoration(
                                   color: ChC.danger,
                                   borderRadius: BorderRadius.circular(99),
                                 ),
                                 child: Text(
-                                  '$unread',
-                                  style: nunito(10.5, Colors.white, w: FontWeight.w800),
+                                  '${item.badge}',
+                                  style: nunito(9, Colors.white, w: FontWeight.w800),
                                 ),
                               ),
-                            ],
-                          ],
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: nunito(
+                          11,
+                          active ? t.tealText : t.text2,
+                          w: active ? FontWeight.w800 : FontWeight.w700,
                         ),
                       ),
-                      const Tab(text: 'Target & Bio'),
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ChScope.of(context);
+    return Scaffold(
+      backgroundColor: t.bg,
+      appBar: AppBar(
+        backgroundColor: t.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text('Misi & Laporan', style: fredoka(24, t.text)),
+        actions: [
+          IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          ListenableBuilder(
+            listenable: _c,
+            builder: (_, _) => _floatingTopBar(t, _c.data?.unread ?? 0),
+          ),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: _c,
+              builder: (context, _) {
+                if (_c.loading && _c.data == null) {
+                  return Center(child: CircularProgressIndicator(color: ChC.teal500));
+                }
+                if (_c.data == null) return _errorView(context, t);
+                return TabBarView(
+                  controller: _tabs,
+                  children: [
+                    _wrapList(MisiView(c: _c, onOpenTab: widget.onOpenTab)),
+                    _wrapList(LaporanView(c: _c, onOpenTab: widget.onOpenTab)),
+                    _wrapList(NotifikasiView(c: _c, onNavigate: _navigate, onOpenTab: widget.onOpenTab)),
+                    _wrapList(ProfilView(c: _c)),
+                  ],
+                );
+              },
             ),
           ),
-          body: ListenableBuilder(
-            listenable: _c,
-            builder: (context, _) {
-              if (_c.loading && _c.data == null) {
-                return Center(child: CircularProgressIndicator(color: ChC.teal500));
-              }
-              if (_c.data == null) return _errorView(context, t);
-              return TabBarView(
-                controller: _tabs,
-                children: [
-                  _wrapList(MisiView(c: _c, onOpenTab: widget.onOpenTab)),
-                  _wrapList(LaporanView(c: _c, onOpenTab: widget.onOpenTab)),
-                  _wrapList(NotifikasiView(c: _c, onNavigate: _navigate, onOpenTab: widget.onOpenTab)),
-                  _wrapList(ProfilView(c: _c)),
-                ],
-              );
-            },
-          ),
-        );
-      }),
+        ],
+      ),
     );
   }
 

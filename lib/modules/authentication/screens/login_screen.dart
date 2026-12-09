@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     return Scaffold(
       backgroundColor: t.bg,
       appBar: AppBar(

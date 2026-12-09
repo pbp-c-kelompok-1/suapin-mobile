@@ -126,7 +126,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   void _showAiResultSheet(Uint8List imageBytes, ScanAnalysisResult result) {
     final messenger = ScaffoldMessenger.of(context);
-    final t = ChT.light;
+    final t = ChScope.of(context);
     showModalBottomSheet(
       context: context,
       backgroundColor: t.bg,
@@ -216,7 +216,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   void _showManualModal(BuildContext context) {
     final messenger = ScaffoldMessenger.of(context);
-    final t = ChT.light;
+    final t = ChScope.of(context);
     showModalBottomSheet(
       context: context,
       backgroundColor: t.bg,
@@ -266,7 +266,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final isLoggedIn = context.watch<CookieRequest>().loggedIn;
     final budget = isLoggedIn ? _budget : CarbonBudgetModel.fallback();
     final logs = isLoggedIn ? _logs : const <FoodLogEntry>[];
@@ -557,7 +557,7 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final result = widget.result;
     return DraggableScrollableSheet(
       expand: false,
@@ -780,7 +780,7 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final co2 = _isCustom
         ? (double.tryParse(_customCo2Controller.text) ?? 0.0)
         : (_selectedItem?.co2PerServingGrams ?? 0.0);
