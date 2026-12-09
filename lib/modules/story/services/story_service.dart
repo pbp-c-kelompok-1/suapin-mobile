@@ -114,17 +114,31 @@ class StoryService {
   }
 
   Future<int> _fetchUserLevel() async {
+    final gp = _asMap(
+      await _get('${StoryConfig.baseUrl}/api/user/game_profile/'),
+    );
+    final gpLevel = gp['level'];
+    if (gpLevel is Map && gpLevel['current'] is num) {
+      return (gpLevel['current'] as num).toInt();
+    }
+    if (gpLevel is num) {
+      return gpLevel.toInt();
+    }
+
     final profile = _asMap(
       await _get('${StoryConfig.baseUrl}/auth/api/profile/'),
     );
-
-    if (profile['status'] != true || profile['level'] is! int) {
-      throw const StoryApiException(
-        'Level pengguna belum tersedia dari server.',
-      );
+    final profLevel = profile['level'];
+    if (profile['status'] == true && profLevel is num) {
+      return profLevel.toInt();
+    }
+    if (profLevel is Map && profLevel['current'] is num) {
+      return (profLevel['current'] as num).toInt();
     }
 
-    return profile['level'] as int;
+    throw const StoryApiException(
+      'Level pengguna belum tersedia dari server.',
+    );
   }
 
   Future<StoryCatalog> fetchComics() async {
