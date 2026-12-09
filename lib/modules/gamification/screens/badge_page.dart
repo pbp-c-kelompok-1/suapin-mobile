@@ -90,13 +90,12 @@ class _BadgesPageState extends State<BadgesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.c;
-
     final t = ChScope.of(context);
+    final c = widget.c;
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
-            .apply(fontFamily: fredoka(15, t.text).fontFamily),
+            .apply(fontFamily: fredoka(22, t.text).fontFamily),
       ),
       child: Scaffold(
         appBar: AppBar(
@@ -109,7 +108,15 @@ class _BadgesPageState extends State<BadgesPage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           actions: [
-            IconButton(icon: Icon(Icons.refresh, color: t.text2), onPressed: c.load),
+            IconButton(
+              tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+              icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+              onPressed: () => ChScope.ctrl(context).toggle(),
+            ),
+            IconButton(
+              icon: Icon(Icons.refresh, color: t.text2),
+              onPressed: c.load,
+            ),
           ],
         ),
         backgroundColor: t.bg,
@@ -118,7 +125,11 @@ class _BadgesPageState extends State<BadgesPage> {
           builder: (context, _) {
             return c.loading
                 ? const Center(child: CircularProgressIndicator())
-                : _buildContent(badges: c.badges, lockedBadges: c.lockedBadges);
+                : _buildContent(
+                    badges: c.badges,
+                    lockedBadges: c.lockedBadges,
+                    t: t,
+                  );
           },
         ),
       ),
@@ -128,6 +139,7 @@ class _BadgesPageState extends State<BadgesPage> {
   Widget _buildContent({
     required List<BadgeInfo> badges,
     required List<BadgeInfo> lockedBadges,
+    required ChT t,
   }) {
     final total = badges.length + lockedBadges.length;
     final unlocked = _visible(badges, unlocked: true);
@@ -145,16 +157,12 @@ class _BadgesPageState extends State<BadgesPage> {
               'Koleksi lencana',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            Container(
+            Raise(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(20),
-              ),
               child: Text(
                 '${badges.length}/$total dimiliki',
-                style: const TextStyle(
-                  color: Color(0xFF166534),
+                style: TextStyle(
+                  color: t.greenText,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -163,7 +171,7 @@ class _BadgesPageState extends State<BadgesPage> {
           ],
         ),
         const SizedBox(height: 12),
-        _buildToolbar(),
+        _buildToolbar(t),
         const SizedBox(height: 16),
         if (unlocked.isNotEmpty)
           _buildSection(
@@ -205,23 +213,9 @@ class _BadgesPageState extends State<BadgesPage> {
     );
   }
 
-  Widget _buildToolbar() {
-    return Container(
-      width: double.infinity,
+  Widget _buildToolbar(ChT t) {
+    return Raise(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          // Outer shadows
-          const BoxShadow(
-            color: Color(0x37000000),
-            offset: Offset(5, 5),
-            blurRadius: 10,
-          ),
-        ],
-      ),
       child: Row(
         children: [
           _menuButton(
@@ -251,7 +245,7 @@ class _BadgesPageState extends State<BadgesPage> {
                 hintText: 'Telusuri lencana...',
                 isDense: true,
                 filled: true,
-                fillColor: Color(0xFFEAF7F1),
+                fillColor: t.bg,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _query.isEmpty
@@ -300,13 +294,7 @@ class _BadgesPageState extends State<BadgesPage> {
             child: Text(entry.value),
           ),
       ],
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: active ? ChC.blue500 : Colors.grey.shade300,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: Raise(
         child: Icon(icon, color: active ? Colors.grey.shade300 : ChC.blue500),
       ),
     );
@@ -318,22 +306,8 @@ class _BadgesPageState extends State<BadgesPage> {
     required Color iconColor,
     required List<BadgeInfo> items,
   }) {
-    return Container(
-      width: double.infinity,
+    return Raise(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          // Outer shadows
-          const BoxShadow(
-            color: Color(0x37000000),
-            offset: Offset(5, 5),
-            blurRadius: 10,
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -471,22 +445,8 @@ class _StaffPanelState extends State<_StaffPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return Raise(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          // Outer shadows
-          const BoxShadow(
-            color: Color(0x37000000),
-            offset: Offset(5, 5),
-            blurRadius: 10,
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

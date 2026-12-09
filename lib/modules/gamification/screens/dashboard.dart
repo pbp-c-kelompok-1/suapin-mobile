@@ -64,7 +64,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
-            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
+            .apply(fontFamily: fredoka(22, t.text).fontFamily),
       ),
       child: AnimatedBuilder(
         animation: _c,
@@ -276,7 +276,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              LevelOrb(level: level, color: _green),
+              LevelOrb(level: level, color: _green, theme: t),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

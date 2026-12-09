@@ -42,11 +42,12 @@ class _StreakPageState extends State<StreakPage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
+    final t = ChScope.of(context);
 
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
-            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
+            .apply(fontFamily: fredoka(22, t.text).fontFamily),
       ),
       child: Scaffold(
         appBar: AppBar(
@@ -54,14 +55,19 @@ class _StreakPageState extends State<StreakPage> {
             'Streak',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
+          backgroundColor: t.bg,
+          foregroundColor: t.text,
           elevation: 0,
           actions: [
+            IconButton(
+              tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+              icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+              onPressed: () => ChScope.ctrl(context).toggle(),
+            ),
             IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
           ],
         ),
-        backgroundColor: const Color(0xFFEAF7F1),
+        backgroundColor: t.bg,
         body: AnimatedBuilder(
           animation: c,
           builder: (context, _) {
@@ -75,15 +81,16 @@ class _StreakPageState extends State<StreakPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildHero(c.profile!),
+                          _buildHero(c.profile!, t),
                           const SizedBox(height: 16),
-                          _buildWeekCard(c.profile!.streak),
+                          _buildWeekCard(c.profile!.streak, t),
                           const SizedBox(height: 16),
-                          _buildGoalCard(c.profile!.streak),
+                          _buildGoalCard(c.profile!.streak, t),
                           const SizedBox(height: 16),
-                          _buildFreezeCard(c.profile!.streak),
+                          _buildFreezeCard(c.profile!.streak, t),
                           const SizedBox(height: 16),
                           _buildBadgesCard(
+                            t: t,
                             badges: c.badges
                                 .where(
                                   (b) => b.criteriaType == 'streak_duration',
@@ -127,12 +134,16 @@ class _StreakPageState extends State<StreakPage> {
     ],
   );
 
-  Widget _sectionHeader(String title, [String? trailing]) => Row(
+  Widget _sectionHeader(String title, ChT t, [String? trailing]) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
       Text(
         title,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: t.text,
+        ),
       ),
       if (trailing != null)
         Text(
@@ -142,7 +153,7 @@ class _StreakPageState extends State<StreakPage> {
     ],
   );
 
-  Widget _buildHero(GameProfile p) {
+  Widget _buildHero(GameProfile p, ChT t) {
     final streak = p.streak.effective;
     final active = streak > 0;
 
@@ -159,15 +170,7 @@ class _StreakPageState extends State<StreakPage> {
       subtitle = 'Scan satu makanan hari ini, lalu ulangi setiap hari.';
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration.copyWith(
-        gradient: const RadialGradient(
-          colors: [Color(0xFFFFE292), Colors.white],
-          center: Alignment.topRight,
-        ),
-      ),
+    return Raise(
       child: Row(
         children: [
           SizedBox(
@@ -194,9 +197,7 @@ class _StreakPageState extends State<StreakPage> {
                   height: 96,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: active
-                        ? _orange.withValues(alpha: 0.14)
-                        : Color(0xFFEAF7F1),
+                    color: active ? _orange.withValues(alpha: 0.14) : t.bg,
                   ),
                   child: Icon(
                     Icons.local_fire_department,
@@ -274,19 +275,16 @@ class _StreakPageState extends State<StreakPage> {
     );
   }
 
-  Widget _buildWeekCard(StreakInfo streak) {
+  Widget _buildWeekCard(StreakInfo streak, ChT t) {
     final week = streak.week;
     final days = week.days;
     final done = days.where((d) => d.state == 'done').length;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
+    return Raise(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Aktivitas pekan ini', '$done/7 hari aktif'),
+          _sectionHeader('Aktivitas pekan ini', t, '$done/7 hari aktif'),
           const SizedBox(height: 16),
           if (days.length != 7)
             Text(
@@ -396,20 +394,17 @@ class _StreakPageState extends State<StreakPage> {
     ],
   );
 
-  Widget _buildGoalCard(StreakInfo streak) {
+  Widget _buildGoalCard(StreakInfo streak, ChT t) {
     final current = streak.effective;
     final goal = streak.nextGoal;
     final progress = goal > 0 ? (current / goal).clamp(0.0, 1.0) : 0.0;
     final daysLeft = (goal - current).clamp(0, goal);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
+    return Raise(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Target berikutnya', '$goal hari'),
+          _sectionHeader('Target berikutnya', t, '$goal hari'),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -439,11 +434,8 @@ class _StreakPageState extends State<StreakPage> {
     );
   }
 
-  Widget _buildFreezeCard(StreakInfo streak) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
+  Widget _buildFreezeCard(StreakInfo streak, ChT t) {
+    return Raise(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -463,11 +455,12 @@ class _StreakPageState extends State<StreakPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Streak Freeze',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: t.text,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -508,23 +501,28 @@ class _StreakPageState extends State<StreakPage> {
     );
   }
 
-  Widget _buildBadgesCard({required List<BadgeInfo> badges, int total = 0}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
+  Widget _buildBadgesCard({
+    required List<BadgeInfo> badges,
+    int total = 0,
+    required ChT t,
+  }) {
+    return Raise(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Lencana streak', '${badges.length}/$total terbuka'),
+          _sectionHeader(
+            'Lencana streak',
+            t,
+            '${badges.length}/$total terbuka',
+          ),
           const SizedBox(height: 16),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 8),
             decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+              color: t.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: t.border),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
