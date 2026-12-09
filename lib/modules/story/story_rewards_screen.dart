@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import 'models/story_reward_models.dart';
 import 'services/story_service.dart';
@@ -57,6 +58,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
 
       if (!mounted) return;
 
+      chConfetti(context, n: 70);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 

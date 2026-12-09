@@ -55,6 +55,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (!mounted) return;
       context.read<AuthSessionNotifier>().notifyAuthChanged();
+      chConfetti(context, n: 80);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['message'] ?? 'Akun berhasil dibuat!'),
@@ -181,8 +182,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       label: 'Username',
                       icon: Icons.person_outline_rounded,
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'Username wajib diisi';
-                        if (v.trim().length < 3) return 'Minimal 3 karakter';
+                        final raw = v?.trim() ?? '';
+                        if (raw.isEmpty) return 'Username wajib diisi';
+                        if (raw.length < 3) return 'Username minimal 3 karakter';
+                        if (raw.contains(' ')) return 'Username tidak boleh mengandung spasi';
                         return null;
                       },
                     ),
@@ -216,6 +219,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       validator: (v) {
                         if (v == null || v.isEmpty) return 'Password wajib diisi';
                         if (v.length < 6) return 'Password minimal 6 karakter';
+                        final uname = _usernameController.text.trim().toLowerCase();
+                        if (uname.isNotEmpty && v.toLowerCase() == uname) {
+                          return 'Password tidak boleh sama dengan username';
+                        }
+                        if (RegExp(r'^\d+$').hasMatch(v)) {
+                          return 'Password tidak boleh hanya berupa angka';
+                        }
+                        const common = {'123456', '12345678', 'password', 'qwerty', 'admin123'};
+                        if (common.contains(v.toLowerCase())) {
+                          return 'Password terlalu umum, gunakan kombinasi lain';
+                        }
                         return null;
                       },
                     ),
