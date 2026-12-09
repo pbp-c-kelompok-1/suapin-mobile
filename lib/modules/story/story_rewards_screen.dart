@@ -14,7 +14,6 @@ class StoryRewardsScreen extends StatefulWidget {
 }
 
 class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
-  static const _mint = Color(0xFFE7F5EE);
   static const _teal = Color(0xFF0C7775);
   static const _green = Color(0xFF1DA653);
 
@@ -78,10 +77,11 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
   }
 
   Widget _stat(String label, int value) {
+    final t = ChScope.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F9F6),
+        color: t.surface2,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -89,19 +89,19 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF52645C),
+              color: t.text2,
             ),
           ),
           const SizedBox(height: 10),
           Text(
             '$value',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF142C25),
+              color: t.text,
             ),
           ),
         ],
@@ -116,31 +116,24 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
       borderRadius: BorderRadius.circular(24),
       border: Border.all(color: t.border),
       boxShadow: [
-        BoxShadow(
-          color: t.shD,
-          blurRadius: 16,
-          offset: const Offset(5, 8),
-        ),
-        BoxShadow(
-          color: t.shL,
-          blurRadius: 12,
-          offset: const Offset(-4, -4),
-        ),
+        BoxShadow(color: t.shD, blurRadius: 16, offset: const Offset(5, 8)),
+        BoxShadow(color: t.shL, blurRadius: 12, offset: const Offset(-4, -4)),
       ],
     );
   }
 
   Widget _summary(StoryRewardCatalog catalog) {
+    final t = ChScope.of(context);
     return Container(
       decoration: _cardDecoration(),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'SETIAP LANGKAH BERARTI',
             style: TextStyle(
-              color: _teal,
+              color: t.tealText,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.5,
@@ -149,25 +142,21 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
 
           const SizedBox(height: 12),
 
-          const Text(
+          Text(
             'Perjalananmu, pencapaianmu.',
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF142C25),
+              color: t.text,
             ),
           ),
 
           const SizedBox(height: 10),
 
-          const Text(
+          Text(
             'Hadiah yang terbuka tetap tersimpan, '
             'meskipun streak-mu terputus.',
-            style: TextStyle(
-              fontSize: 15,
-              height: 1.5,
-              color: Color(0xFF52645C),
-            ),
+            style: TextStyle(fontSize: 15, height: 1.5, color: t.text2),
           ),
 
           const SizedBox(height: 24),
@@ -204,6 +193,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
   }
 
   Widget _statusBadge(StoryReward reward) {
+    final t = ChScope.of(context);
     final status = reward.isClaimed
         ? 'Sudah diklaim'
         : reward.isAvailable
@@ -214,14 +204,14 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
         ? _green
         : reward.isAvailable
         ? _teal
-        : const Color(0xFF52645C);
+        : t.text2;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: reward.isClaimed || reward.isAvailable
-            ? _mint
-            : const Color(0xFFF7FAF8),
+            ? (t.isDark ? ChC.teal700.withValues(alpha: 0.28) : ChC.teal50)
+            : t.surface2,
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
@@ -243,6 +233,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
   }
 
   Widget _rewardCard(StoryReward reward, StoryRewardCatalog catalog) {
+    final t = ChScope.of(context);
     final isStreak = reward.kind == 'streak';
 
     return Container(
@@ -276,8 +267,8 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
             isStreak
                 ? 'STREAK ${reward.target} HARI'
                 : 'LEVEL ${reward.target}',
-            style: const TextStyle(
-              color: _teal,
+            style: TextStyle(
+              color: t.tealText,
               fontWeight: FontWeight.w700,
               fontSize: 12,
               letterSpacing: 1.2,
@@ -288,10 +279,10 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
 
           Text(
             reward.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF142C25),
+              color: t.text,
             ),
           ),
 
@@ -303,11 +294,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
                       'untuk membuka hadiah ini.'
                 : 'Capai Level ${reward.target} '
                       'untuk membuka hadiah ini.',
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: Color(0xFF52645C),
-            ),
+            style: TextStyle(fontSize: 14, height: 1.5, color: t.text2),
           ),
 
           const SizedBox(height: 20),
@@ -328,7 +315,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
           LinearProgressIndicator(
             value: reward.progress.clamp(0.0, 1.0).toDouble(),
             color: _teal,
-            backgroundColor: _mint,
+            backgroundColor: t.surface2,
             minHeight: 8,
             borderRadius: BorderRadius.circular(20),
           ),
@@ -338,10 +325,10 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
           Text(
             '${reward.label}: '
             '${reward.current} / ${reward.target}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF52645C),
+              color: t.text2,
             ),
           ),
 
@@ -352,7 +339,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _mint,
+                color: t.surface2,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Row(
@@ -400,17 +387,13 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F3),
+                color: t.surface2,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Text(
+              child: Text(
                 'Teruskan progresmu untuk membuka hadiah.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: Color(0xFF52645C),
-                ),
+                style: TextStyle(fontSize: 12, height: 1.4, color: t.text2),
               ),
             ),
         ],
@@ -463,12 +446,19 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     return Scaffold(
-      backgroundColor: _mint,
+      backgroundColor: t.bg,
       appBar: AppBar(
-        backgroundColor: _mint,
-        title: const Text('Milestone Rewards'),
+        backgroundColor: t.bg,
+        foregroundColor: t.text,
+        title: Text('Milestone Rewards', style: fredoka(22, t.text)),
         actions: [
+          IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
           IconButton(
             onPressed: _claiming ? null : _reload,
             icon: const Icon(Icons.refresh),
@@ -539,14 +529,14 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'Langkah kecilmu layak dirayakan. '
                         'Buka hadiah lewat level dan '
                         'kebiasaan yang terus tumbuh.',
                         style: TextStyle(
                           fontSize: 15,
                           height: 1.6,
-                          color: Color(0xFF52645C),
+                          color: t.text2,
                         ),
                       ),
 
@@ -562,12 +552,12 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
                         spacing: 12,
                         runSpacing: 8,
                         children: [
-                          const Text(
+                          Text(
                             'Koleksi milestone',
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF142C25),
+                              color: t.text,
                             ),
                           ),
 
@@ -575,10 +565,7 @@ class _StoryRewardsScreenState extends State<StoryRewardsScreen> {
                             '${catalog.earnedCount} dari '
                             '${catalog.milestones.length} '
                             'milestone tercapai',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF52645C),
-                            ),
+                            style: TextStyle(fontSize: 14, color: t.text2),
                           ),
                         ],
                       ),

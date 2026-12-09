@@ -98,10 +98,10 @@ class _StoryScreenState extends State<StoryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Ikuti Alya dan Tunas menelusuri cerita '
                   'di balik setiap suapan.',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF52645C)),
+                  style: nunito(14, t.text2),
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -156,7 +156,7 @@ class _StoryScreenState extends State<StoryScreen> {
                           hintText: 'Cari judul atau topik cerita...',
                           prefixIcon: const Icon(Icons.search),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: t.surface2,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: BorderSide.none,
@@ -172,7 +172,7 @@ class _StoryScreenState extends State<StoryScreen> {
                         decoration: InputDecoration(
                           labelText: 'Tampilkan bab',
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: t.surface2,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: BorderSide.none,
@@ -203,7 +203,7 @@ class _StoryScreenState extends State<StoryScreen> {
 
                       Text(
                         '${comics.length} bab ditemukan',
-                        style: const TextStyle(color: Color(0xFF52645C)),
+                        style: nunito(14, t.text2),
                       ),
 
                       const SizedBox(height: 12),
@@ -273,6 +273,7 @@ class _StoryScreenState extends State<StoryScreen> {
   }
 
   Widget _buildComicCard(StoryComic comic) {
+    final t = ChScope.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Raise(
@@ -321,7 +322,7 @@ class _StoryScreenState extends State<StoryScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
-                            color: const Color(0xFFD4EDE3),
+                            color: t.surface2,
                             child: const Icon(
                               Icons.auto_stories_rounded,
                               color: _teal,
@@ -342,15 +343,15 @@ class _StoryScreenState extends State<StoryScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: t.surface,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       comic.bab.toString().padLeft(2, '0'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF142820),
+                        color: t.text,
                       ),
                     ),
                   ),
@@ -391,7 +392,7 @@ class _StoryScreenState extends State<StoryScreen> {
             const SizedBox(height: 16),
             Text(
               '${comic.pageCount} halaman · Cerita fiksi edukatif',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF52645C)),
+              style: nunito(12, t.text2),
             ),
             const SizedBox(height: 12),
             SizedBox(
