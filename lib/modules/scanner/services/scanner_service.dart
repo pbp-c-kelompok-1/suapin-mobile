@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:pbp_django_auth/pbp_django_auth.dart';
+
 import '../../../core/config/api_config.dart';
 import '../models/food_models.dart';
 
@@ -91,9 +92,7 @@ class ScannerService {
     final b64 = base64Encode(imageBytes);
     final res = await request.postJson(
       url,
-      jsonEncode({
-        'image_base64': 'data:$mimeType;base64,$b64',
-      }),
+      jsonEncode({'image_base64': 'data:$mimeType;base64,$b64'}),
     );
 
     if (res is Map<String, dynamic> && res['status'] == true) {
@@ -102,9 +101,7 @@ class ScannerService {
 
     final message = (res is Map<String, dynamic> ? res['message'] : null)
         ?.toString();
-    throw Exception(
-      message ?? 'Gagal menganalisis foto makanan dari server.',
-    );
+    throw Exception(message ?? 'Gagal menganalisis foto makanan dari server.');
   }
 
   Future<Map<String, dynamic>> saveFoodItems({
@@ -154,6 +151,25 @@ class ScannerService {
       } catch (_) {
         return false;
       }
+    }
+  }
+
+  Future<Map<String, dynamic>> updateFoodLog({
+    required int logId,
+    required String name,
+    required double co2Grams,
+    required String notes,
+  }) async {
+    try {
+      final res = await request.postJson(
+        ApiConfig.endpoint('/scanner/api/logs/$logId/update/'),
+        jsonEncode({'name': name, 'co2_grams': co2Grams, 'notes': notes}),
+      );
+      return res is Map<String, dynamic>
+          ? res
+          : {'status': false, 'message': 'Respons server tidak dikenali.'};
+    } catch (_) {
+      return {'status': false, 'message': 'Gagal memperbarui log makanan.'};
     }
   }
 }

@@ -154,6 +154,7 @@ Berikut daftar endpoint API backend Django yang diintegrasikan oleh aplikasi mob
 | | `/scanner/api/items/` | `GET` | Mengambil daftar katalog emisi makanan |
 | | `/scanner/api/logs/` | `GET` | Mengambil riwayat log makanan pengguna |
 | | `/scanner/api/save/` | `POST` | Menyimpan catatan makanan ke log harian |
+| | `/scanner/api/logs/<id>/update/` | `POST` | Memperbarui nama, emisi, dan catatan makanan; anggaran hari terkait ikut disesuaikan |
 | | `/scanner/api/logs/<id>/delete/` | `POST` | Menghapus catatan log makanan dan memperbarui sisa kuota |
 | **Gamification** | `/api/badges/` | `GET` | Mengambil seluruh daftar lencana yang tersedia |
 | | `/api/user/badges/` | `GET` | Mengambil koleksi lencana milik pengguna |
