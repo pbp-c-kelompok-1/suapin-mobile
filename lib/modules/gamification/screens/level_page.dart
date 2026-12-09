@@ -99,11 +99,12 @@ class _LevelPageState extends State<LevelPage> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     final c = widget.c;
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
-            .apply(fontFamily: fredoka(15, Colors.black).fontFamily),
+            .apply(fontFamily: fredoka(22, t.text).fontFamily),
       ),
       child: Scaffold(
         appBar: AppBar(
@@ -111,14 +112,19 @@ class _LevelPageState extends State<LevelPage> {
             'Level & XP',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
+          backgroundColor: t.bg,
+          foregroundColor: t.text,
           elevation: 0,
           actions: [
+            IconButton(
+              tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+              icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+              onPressed: () => ChScope.ctrl(context).toggle(),
+            ),
             IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
           ],
         ),
-        backgroundColor: const Color(0xFFEAF7F1),
+        backgroundColor: t.bg,
         body: AnimatedBuilder(
           animation: c,
           builder: (context, _) {
@@ -132,11 +138,11 @@ class _LevelPageState extends State<LevelPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildHeader(c.profile!),
+                          _buildHeader(c.profile!, t),
                           const SizedBox(height: 24),
-                          _buildPathTitle(c.profile!.level.current),
+                          _buildPathTitle(c.profile!.level.current, t),
                           const SizedBox(height: 12),
-                          _buildTierPath(c.profile!.level.current),
+                          _buildTierPath(c.profile!.level.current, t),
                         ],
                       ),
                     ),
@@ -147,7 +153,7 @@ class _LevelPageState extends State<LevelPage> {
     );
   }
 
-  Widget _buildHeader(GameProfile p) {
+  Widget _buildHeader(GameProfile p, ChT t) {
     final level = p.level.current;
     final tier = _tierForLevel(level);
     final isMax = p.level.isMax;
@@ -157,8 +163,8 @@ class _LevelPageState extends State<LevelPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const RadialGradient(
-          colors: [Color(0xFF7DCDC8), Colors.white],
+        gradient: RadialGradient(
+          colors: [t.ctaGlow, t.bg],
           center: Alignment.topRight,
         ),
         borderRadius: BorderRadius.circular(16),
@@ -175,7 +181,7 @@ class _LevelPageState extends State<LevelPage> {
         children: [
           Row(
             children: [
-              LevelOrb(level: level, color: tier.color),
+              LevelOrb(level: level, color: tier.color, theme: t),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -183,8 +189,8 @@ class _LevelPageState extends State<LevelPage> {
                   children: [
                     Text(
                       tier.name,
-                      style: const TextStyle(
-                        color: Colors.black,
+                      style: TextStyle(
+                        color: t.text,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -214,12 +220,12 @@ class _LevelPageState extends State<LevelPage> {
             children: [
               Text(
                 'Progress Level $level',
-                style: const TextStyle(color: Colors.black, fontSize: 13),
+                style: TextStyle(color: t.text, fontSize: 13),
               ),
               Text(
                 isMax ? 'MAX' : '${xp.current} / ${xp.needed} XP',
-                style: const TextStyle(
-                  color: Colors.black,
+                style: TextStyle(
+                  color: t.text,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -236,16 +242,20 @@ class _LevelPageState extends State<LevelPage> {
     );
   }
 
-  Widget _buildPathTitle(int level) {
+  Widget _buildPathTitle(int level, ChT t) {
     final reached = _tiers
         .where((t) => t.stateFor(level) != _TierState.locked)
         .length;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
+        Text(
           'Jalur Tier',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: t.text,
+          ),
         ),
         Text(
           '$reached/${_tiers.length} tercapai',
@@ -255,7 +265,7 @@ class _LevelPageState extends State<LevelPage> {
     );
   }
 
-  Widget _buildTierPath(int level) {
+  Widget _buildTierPath(int level, ChT t) {
     return Column(
       children: [
         for (var i = 0; i < _tiers.length; i++)
@@ -265,6 +275,7 @@ class _LevelPageState extends State<LevelPage> {
             isFirst: i == 0,
             isLast: i == _tiers.length - 1,
             lineActive: _tiers[i].stateFor(level) == _TierState.reached,
+            t: t,
           ),
       ],
     );
@@ -276,6 +287,7 @@ class _LevelPageState extends State<LevelPage> {
     required bool isFirst,
     required bool isLast,
     required bool lineActive,
+    required ChT t,
   }) {
     final state = tier.stateFor(level);
     final locked = state == _TierState.locked;
@@ -343,7 +355,7 @@ class _LevelPageState extends State<LevelPage> {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: isLast ? 0 : 12, top: 8),
-              child: _buildTierCard(tier, level, state),
+              child: _buildTierCard(tier, level, state, t),
             ),
           ),
         ],
@@ -351,7 +363,7 @@ class _LevelPageState extends State<LevelPage> {
     );
   }
 
-  Widget _buildTierCard(_Tier tier, int level, _TierState state) {
+  Widget _buildTierCard(_Tier tier, int level, _TierState state, ChT t) {
     final locked = state == _TierState.locked;
     final current = state == _TierState.current;
     final progress = tier.progressFor(level);
@@ -373,10 +385,10 @@ class _LevelPageState extends State<LevelPage> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: locked ? Colors.grey.shade50 : Colors.white,
+        color: locked ? t.surface : t.surface2,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: current ? tier.color : Colors.grey.shade200,
+          color: current ? tier.color : t.border,
           width: current ? 2 : 1,
         ),
         boxShadow: [
@@ -402,7 +414,7 @@ class _LevelPageState extends State<LevelPage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: locked ? Colors.grey.shade500 : Colors.black87,
+                        color: locked ? t.text2 : t.text,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -425,7 +437,9 @@ class _LevelPageState extends State<LevelPage> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 10,
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: (locked && !t.isDark) || (!locked && t.isDark)
+                  ? t.bg
+                  : t.surface,
               valueColor: AlwaysStoppedAnimation<Color>(accent),
             ),
           ),
@@ -444,7 +458,7 @@ class _LevelPageState extends State<LevelPage> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: locked ? Colors.grey.shade500 : Colors.black87,
+                  color: locked ? t.text2 : t.text,
                 ),
               ),
             ],
@@ -458,7 +472,6 @@ class _LevelPageState extends State<LevelPage> {
     final String label;
     final IconData icon;
     final Color fg;
-    final Color bg = Colors.white;
     switch (state) {
       case _TierState.reached:
         label = 'Tercapai';
@@ -473,20 +486,8 @@ class _LevelPageState extends State<LevelPage> {
         icon = Icons.lock_outline;
         fg = Colors.grey.shade600;
     }
-    return Container(
+    return Raise(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          // Outer shadows
-          const BoxShadow(
-            color: Color(0x37000000),
-            offset: Offset(5, 5),
-            blurRadius: 10,
-          ),
-        ],
-      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
