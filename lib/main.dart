@@ -69,7 +69,6 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedIndex = 0;
   bool _sessionReady = false;
   bool _lastLoggedIn = false;
@@ -129,64 +128,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ];
 
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: t.bg,
-      drawer: Drawer(
-        backgroundColor: t.bg,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 52, 20, 22),
-              decoration: BoxDecoration(
-                color: t.surface,
-                boxShadow: [
-                  BoxShadow(color: t.shD, offset: const Offset(0, 4), blurRadius: 12),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Image.asset(
-                    'assets/images/logo.png',
-                    width: 54,
-                    height: 54,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.eco_rounded,
-                      color: ChC.green500,
-                      size: 38,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Suap.in', style: fredoka(24, t.text)),
-                        Text(
-                          'Foto makananmu, jaga bumiku.',
-                          style: nunito(12.5, t.text2, w: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            _drawerTile(t, 0, Icons.home_rounded, 'Beranda & Ringkasan', ChC.green500),
-            _drawerTile(t, 1, Icons.qr_code_scanner_rounded, 'FoodScan AI & Karbon', ChC.teal500),
-            _drawerTile(t, 2, Icons.leaderboard_rounded, 'Peringkat & Community', ChC.blue500),
-            _drawerTile(t, 3, Icons.emoji_events_rounded, 'Misi & Laporan', const Color(0xFF8B5CF6)),
-            _drawerTile(t, 4, Icons.auto_stories_rounded, 'Komik & Story Progression', ChC.teal600),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Divider(),
-            ),
-            _drawerTile(t, 5, Icons.person_rounded, 'Profil Pengguna', t.text2),
-          ],
-        ),
-      ),
       body: IndexedStack(
         key: ValueKey('tabs_${authEpoch}_${request.loggedIn}'),
         index: _selectedIndex,
@@ -196,52 +138,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         t: t,
         selectedIndex: _selectedIndex,
         onSelectTab: _openTab,
-        onOpenMenu: () => _scaffoldKey.currentState?.openDrawer(),
-      ),
-    );
-  }
-
-  Widget _drawerTile(ChT t, int index, IconData icon, String title, Color color) {
-    final selected = _selectedIndex == index;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: GestureDetector(
-        onTap: () {
-          Navigator.pop(context);
-          _openTab(index);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? ChC.teal50 : t.surface,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: selected
-                ? [
-                    BoxShadow(color: t.shD, offset: const Offset(2, 2), blurRadius: 6),
-                    BoxShadow(color: t.shL, offset: const Offset(-2, -2), blurRadius: 6),
-                  ]
-                : [
-                    BoxShadow(color: t.shD, offset: const Offset(4, 4), blurRadius: 10),
-                    BoxShadow(color: t.shL, offset: const Offset(-4, -4), blurRadius: 10),
-                  ],
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: selected ? ChC.teal700 : color),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  style: nunito(
-                    14,
-                    selected ? ChC.teal800 : t.text,
-                    w: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -251,13 +147,11 @@ class _FloatingNeuNavBar extends StatelessWidget {
   final ChT t;
   final int selectedIndex;
   final ValueChanged<int> onSelectTab;
-  final VoidCallback onOpenMenu;
 
   const _FloatingNeuNavBar({
     required this.t,
     required this.selectedIndex,
     required this.onSelectTab,
-    required this.onOpenMenu,
   });
 
   @override
@@ -330,9 +224,6 @@ class _FloatingNeuNavBar extends StatelessWidget {
                       icon: Icons.person_rounded,
                       label: 'Profil',
                     ),
-                  ),
-                  Expanded(
-                    child: _menuItem(),
                   ),
                 ],
               ),
@@ -447,30 +338,6 @@ class _FloatingNeuNavBar extends StatelessWidget {
                   active ? ChC.teal800 : t.text2,
                   w: active ? FontWeight.w800 : FontWeight.w700,
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _menuItem() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onOpenMenu,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.menu_rounded, size: 21, color: t.text2),
-              const SizedBox(height: 2),
-              Text(
-                'Menu',
-                maxLines: 1,
-                style: nunito(10, t.text2, w: FontWeight.w700),
               ),
             ],
           ),
