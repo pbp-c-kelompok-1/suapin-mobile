@@ -137,6 +137,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             );
             if (!mounted) return;
             if (res['status'] != false) {
+              chConfetti(context, n: 65);
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(
@@ -229,6 +230,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             if (!mounted) return;
 
             if (res['status'] != false) {
+              chConfetti(this.context, n: 65);
               messenger.showSnackBar(
                 SnackBar(
                   content: Text('$name berhasil dicatat! (+${co2.toInt()}g CO2)'),

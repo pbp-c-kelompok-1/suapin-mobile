@@ -139,9 +139,11 @@ class FoodLogEntry {
   factory FoodLogEntry.fromJson(Map<String, dynamic> json) {
     DateTime parsedDate;
     try {
-      parsedDate = DateTime.parse(json['scanned_at'] as String);
+      parsedDate = DateTime.parse(json['scanned_at'] as String)
+          .toUtc()
+          .add(const Duration(hours: 7));
     } catch (_) {
-      parsedDate = DateTime.now();
+      parsedDate = DateTime.now().toUtc().add(const Duration(hours: 7));
     }
 
     return FoodLogEntry(

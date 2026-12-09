@@ -44,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (res['status'] == true) {
       context.read<AuthSessionNotifier>().notifyAuthChanged();
+      chConfetti(context, n: 70);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['message'] ?? 'Login berhasil!'),
