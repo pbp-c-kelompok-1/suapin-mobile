@@ -13,7 +13,7 @@ class StoryProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     return Raise(
       radius: 24,
       padding: const EdgeInsets.all(20),

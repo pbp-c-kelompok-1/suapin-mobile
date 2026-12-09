@@ -58,7 +58,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final request = context.watch<CookieRequest>();
 
     return Theme(
@@ -92,6 +92,11 @@ class _DashboardPageState extends State<DashboardPage> {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               actions: [
+                IconButton(
+                  tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+                  icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+                  onPressed: () => ChScope.ctrl(context).toggle(),
+                ),
                 IconButton(
                   icon: Icon(Icons.refresh_rounded, color: t.text2),
                   onPressed: _c.loading ? null : () => _c.load(),
@@ -255,7 +260,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildProfileCard(GameProfile p) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final level = p.level.current;
     final totalXp = p.level.totalXP;
     final tier = p.level.tier;
@@ -373,7 +378,7 @@ class _DashboardPageState extends State<DashboardPage> {
     required String label,
     required String value,
   }) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     return Raise(
       radius: 20,
       depth: 4,
@@ -404,7 +409,7 @@ class _DashboardPageState extends State<DashboardPage> {
         alignment: Alignment.center,
         child: Text(
           _c.badgesFailed ? 'Lencana gagal dimuat.' : 'Belum ada lencana.',
-          style: nunito(13.5, ChT.light.text2),
+          style: nunito(13.5, ChScope.of(context).text2),
         ),
       );
     }

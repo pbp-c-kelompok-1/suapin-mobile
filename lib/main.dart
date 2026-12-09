@@ -16,12 +16,24 @@ void main() {
   runApp(const SuapinApp());
 }
 
-class SuapinApp extends StatelessWidget {
+class SuapinApp extends StatefulWidget {
   const SuapinApp({super.key});
 
   @override
+  State<SuapinApp> createState() => _SuapinAppState();
+}
+
+class _SuapinAppState extends State<SuapinApp> {
+  final ChThemeController _themeController = ChThemeController();
+
+  @override
+  void dispose() {
+    _themeController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
     return MultiProvider(
       providers: [
         Provider<CookieRequest>(create: (_) => CookieRequest()),
@@ -29,35 +41,45 @@ class SuapinApp extends StatelessWidget {
           create: (_) => AuthSessionNotifier(),
         ),
       ],
-      child: MaterialApp(
-        title: 'Suap.in',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          scaffoldBackgroundColor: t.bg,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: ChC.teal500,
-            surface: t.surface,
-            brightness: Brightness.light,
-          ),
-          textTheme: TextTheme(
-            headlineLarge: fredoka(28, t.text, w: FontWeight.w700),
-            headlineMedium: fredoka(24, t.text, w: FontWeight.w700),
-            headlineSmall: fredoka(20, t.text, w: FontWeight.w600),
-            titleLarge: fredoka(18, t.text, w: FontWeight.w600),
-            titleMedium: nunito(15, t.text, w: FontWeight.w800),
-            bodyLarge: nunito(15, t.text, w: FontWeight.w600),
-            bodyMedium: nunito(13.5, t.text2, w: FontWeight.w600),
-          ),
-          appBarTheme: AppBarTheme(
-            backgroundColor: t.bg,
-            foregroundColor: t.text,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            titleTextStyle: fredoka(22, t.text, w: FontWeight.w700),
-          ),
+      child: ChScope(
+        controller: _themeController,
+        child: AnimatedBuilder(
+          animation: _themeController,
+          builder: (context, _) {
+            final t = _themeController.value ? ChT.night : ChScope.of(context);
+            return MaterialApp(
+              title: 'Suap.in',
+              debugShowCheckedModeBanner: false,
+              theme: ThemeData(
+                useMaterial3: true,
+                brightness: t.isDark ? Brightness.dark : Brightness.light,
+                scaffoldBackgroundColor: t.bg,
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: ChC.teal500,
+                  surface: t.surface,
+                  brightness: t.isDark ? Brightness.dark : Brightness.light,
+                ),
+                textTheme: TextTheme(
+                  headlineLarge: fredoka(28, t.text, w: FontWeight.w700),
+                  headlineMedium: fredoka(24, t.text, w: FontWeight.w700),
+                  headlineSmall: fredoka(20, t.text, w: FontWeight.w600),
+                  titleLarge: fredoka(18, t.text, w: FontWeight.w600),
+                  titleMedium: nunito(15, t.text, w: FontWeight.w800),
+                  bodyLarge: nunito(15, t.text, w: FontWeight.w600),
+                  bodyMedium: nunito(13.5, t.text2, w: FontWeight.w600),
+                ),
+                appBarTheme: AppBarTheme(
+                  backgroundColor: t.bg,
+                  foregroundColor: t.text,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  titleTextStyle: fredoka(22, t.text, w: FontWeight.w700),
+                ),
+              ),
+              home: const MainNavigationScreen(),
+            );
+          },
         ),
-        home: const MainNavigationScreen(),
       ),
     );
   }
@@ -133,7 +155,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     if (!_sessionReady) {
       return Scaffold(
         backgroundColor: t.bg,

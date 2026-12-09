@@ -53,7 +53,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _handleLogout() async {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -109,7 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     final request = context.watch<CookieRequest>();
     final isLoggedIn = request.loggedIn;
 

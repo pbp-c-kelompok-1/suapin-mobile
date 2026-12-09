@@ -179,7 +179,9 @@ class StoryService {
 
     final progress = StoryProgress.fromJson(body);
 
-    if (progress.username != expectedUsername) {
+    if (expectedUsername.isNotEmpty &&
+        progress.username.isNotEmpty &&
+        progress.username.toLowerCase() != expectedUsername.toLowerCase()) {
       throw const StoryApiException(
         'Identitas pengguna tidak sesuai dengan sesi login.',
         needsLogin: true,
