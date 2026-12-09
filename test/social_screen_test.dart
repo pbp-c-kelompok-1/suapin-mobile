@@ -1,7 +1,7 @@
 // Widget test halaman Social tanpa internet: API Django diganti FakeHttp yang membalas JSON
 // berbentuk sama dengan respons /social/api/... asli.
 // Jalankan: flutter test test/social_screen_test.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suapin_mobile/modules/social/services/social_service.dart';
 import 'package:suapin_mobile/modules/social/social_screen.dart';

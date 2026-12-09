@@ -208,7 +208,7 @@ Aplikasi Suap.in Mobile dapat diunduh dan dipasang di Android Emulator maupun pe
 
 Video demonstrasi penggunaan aplikasi Suap.in Mobile (alur integrasi dari web PWS hingga aplikasi Android) dapat diakses melalui tautan berikut:
 
-- **YouTube:** *(Tautan menyusul)*
+- **[Tonton Video Demonstrasi Suap.in Mobile (YouTube)](https://youtu.be/hwfAkgMayJE?si=ZsLRIICZ44K7iOv1)**
 
 ---
 
