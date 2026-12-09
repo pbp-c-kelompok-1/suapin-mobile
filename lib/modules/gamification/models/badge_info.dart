@@ -73,7 +73,9 @@ class BadgeInfo {
     Map<String, dynamic> json, {
     required bool unlocked,
   }) {
-    final badge = (unlocked ? json['badge'] : json) as Map<String, dynamic>;
+    final badge = (unlocked && json['badge'] is Map<String, dynamic>)
+        ? json['badge'] as Map<String, dynamic>
+        : json;
     return BadgeInfo(
       code: Parser.toStr(badge['code']) ?? '',
       name: Parser.toStr(badge['name']) ?? 'Lencana',

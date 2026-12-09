@@ -9,6 +9,7 @@ import 'package:suapin_mobile/modules/gamification/screens/dashboard.dart';
 import 'modules/authentication/profile_screen.dart';
 import 'modules/scanner/scanner_screen.dart';
 import 'modules/social/social_screen.dart';
+import 'modules/social/widgets/social_theme.dart';
 import 'modules/story/story_screen.dart';
 import 'modules/challenge/screens/mission_page.dart';
 
@@ -46,7 +47,8 @@ class _SuapinAppState extends State<SuapinApp> {
         child: AnimatedBuilder(
           animation: _themeController,
           builder: (context, _) {
-            final t = _themeController.value ? ChT.night : ChScope.of(context);
+            final t = _themeController.value ? ChT.night : ChT.light;
+            SocialColors.isDark = t.isDark;
             return MaterialApp(
               title: 'Suap.in',
               debugShowCheckedModeBanner: false,

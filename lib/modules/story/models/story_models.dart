@@ -214,14 +214,32 @@ class StoryProgress {
   });
 
   factory StoryProgress.fromJson(Map<String, dynamic> json) {
+    final levelObj = json['level'];
+    final isNested = levelObj is Map<String, dynamic>;
+    final xpProg = isNested && levelObj['xp_progress'] is Map<String, dynamic>
+        ? levelObj['xp_progress'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
     return StoryProgress(
-      username: json['username'] as String,
-      level: json['level'] as int,
-      tierName: json['tier_name'] as String,
-      totalXp: json['total_xp'] as int,
-      xpCurrent: json['xp_current'] as int,
-      xpNeeded: json['xp_needed'] as int,
-      xpPercentage: (json['xp_percentage'] as num).toDouble(),
+      username: (json['username'] ?? '').toString(),
+      level: isNested
+          ? (levelObj['current'] as num?)?.toInt() ?? 1
+          : (json['level'] as num?)?.toInt() ?? 1,
+      tierName: isNested
+          ? (levelObj['tier'] ?? 'Pemula Sadar').toString()
+          : (json['tier_name'] ?? 'Pemula Sadar').toString(),
+      totalXp: isNested
+          ? (levelObj['total_xp'] as num?)?.toInt() ?? 0
+          : (json['total_xp'] as num?)?.toInt() ?? 0,
+      xpCurrent: isNested
+          ? (xpProg['current'] as num?)?.toInt() ?? 0
+          : (json['xp_current'] as num?)?.toInt() ?? 0,
+      xpNeeded: isNested
+          ? (xpProg['needed'] as num?)?.toInt() ?? 0
+          : (json['xp_needed'] as num?)?.toInt() ?? 0,
+      xpPercentage: isNested
+          ? (xpProg['percent'] as num?)?.toDouble() ?? 0.0
+          : (json['xp_percentage'] as num?)?.toDouble() ?? 0.0,
     );
   }
 

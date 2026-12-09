@@ -189,7 +189,7 @@ class _FriendsTabState extends State<FriendsTab> {
                 counterText: '',
                 filled: true,
                 fillColor: SocialColors.bg,
-                prefixIcon: const Icon(Icons.search, color: SocialColors.text2),
+                prefixIcon: Icon(Icons.search, color: SocialColors.text2),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
@@ -295,7 +295,7 @@ class _FriendsTabState extends State<FriendsTab> {
                   ValueLabel('${friend.xp}', 'XP'),
                   IconButton(
                     tooltip: 'Hapus ${friend.user.username} dari teman',
-                    icon: const Icon(Icons.close, color: SocialColors.text2),
+                    icon: Icon(Icons.close, color: SocialColors.text2),
                     onPressed: _busy ? null : () => _confirmRemove(friend),
                   ),
                 ]),
