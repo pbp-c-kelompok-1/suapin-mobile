@@ -285,6 +285,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
         title: Text('FoodScan AI & Karbon', style: fredoka(24, t.text)),
         actions: [
           IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
+          IconButton(
             icon: Icon(Icons.refresh_rounded, color: t.text2),
             tooltip: 'Segarkan data',
             onPressed: _loadData,

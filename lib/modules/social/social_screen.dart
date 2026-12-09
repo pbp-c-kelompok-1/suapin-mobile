@@ -6,7 +6,6 @@ import 'screens/community_tab.dart';
 import 'screens/friends_tab.dart';
 import 'screens/leaderboard_tab.dart';
 import 'services/social_service.dart';
-import 'widgets/social_theme.dart';
 
 /// Halaman utama modul Social (tab "Sosial" di floating navbar).
 class SocialScreen extends StatefulWidget {
@@ -57,12 +56,19 @@ class _SocialScreenState extends State<SocialScreen> with SingleTickerProviderSt
     ];
 
     return Scaffold(
-      backgroundColor: SocialColors.bg,
+      backgroundColor: t.bg,
       appBar: AppBar(
-        backgroundColor: SocialColors.bg,
+        backgroundColor: t.bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: Text('Peringkat & Teman', style: SocialText.fredoka(24)),
+        title: Text('Peringkat & Teman', style: fredoka(24, t.text)),
+        actions: [
+          IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
+        ],
       ),
       body: Column(
         children: [
