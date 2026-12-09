@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 /// konsisten dengan web: warna teal, latar hijau muda, kartu "timbul" (neumorphism),
 /// font Fredoka untuk judul/angka dan Nunito untuk teks biasa.
 class SocialColors {
-  static const bg = Color(0xFFEAF7F1); // --bg
-  static const surface = Color(0xFFFFFFFF); // --surface
-  static const text = Color(0xFF12201D); // --text
-  static const text2 = Color(0xFF5B6B66); // --text-2
-  static const border = Color(0xFFE4E9E8); // --border
-  static const shadowDark = Color(0xFFBFDCCF); // --sh-d
-  static const teal50 = Color(0xFFE6FBFA);
+  static bool isDark = false;
+
+  static Color get bg => isDark ? const Color(0xFF111B18) : const Color(0xFFEAF7F1); // --bg
+  static Color get surface => isDark ? const Color(0xFF182622) : const Color(0xFFFFFFFF); // --surface
+  static Color get text => isDark ? const Color(0xFFE8F5F0) : const Color(0xFF12201D); // --text
+  static Color get text2 => isDark ? const Color(0xFF9AB5AD) : const Color(0xFF5B6B66); // --text-2
+  static Color get border => isDark ? const Color(0xFF253832) : const Color(0xFFE4E9E8); // --border
+  static Color get shadowDark => isDark ? const Color(0xFF0A110F) : const Color(0xFFBFDCCF); // --sh-d
+  static Color get shadowLight => isDark ? const Color(0xFF20332D) : Colors.white;
+  static Color get teal50 => isDark ? const Color(0xFF163834) : const Color(0xFFE6FBFA);
   static const teal300 = Color(0xFF4DD8CE);
   static const teal500 = Color(0xFF0DA69B);
   static const teal700 = Color(0xFF086866);
@@ -47,33 +50,33 @@ class SocialColors {
 
 /// Gaya teks. Font variabel memakai fontVariations supaya tebalnya benar-benar berubah.
 class SocialText {
-  static TextStyle fredoka(double size, {FontWeight weight = FontWeight.w600, Color color = SocialColors.text}) {
+  static TextStyle fredoka(double size, {FontWeight weight = FontWeight.w600, Color? color}) {
     return TextStyle(
       fontFamily: 'Fredoka',
       fontSize: size,
       fontWeight: weight,
       fontVariations: [FontVariation('wght', weight.value.toDouble())],
-      color: color,
+      color: color ?? SocialColors.text,
       height: 1.2,
     );
   }
 
-  static TextStyle nunito(double size, {FontWeight weight = FontWeight.w700, Color color = SocialColors.text}) {
+  static TextStyle nunito(double size, {FontWeight weight = FontWeight.w700, Color? color}) {
     return TextStyle(
       fontFamily: 'Nunito',
       fontSize: size,
       fontWeight: weight,
       fontVariations: [FontVariation('wght', weight.value.toDouble())],
-      color: color,
+      color: color ?? SocialColors.text,
       height: 1.35,
     );
   }
 }
 
-/// Bayangan "timbul" ala web (.raise): gelap di kanan-bawah, putih di kiri-atas.
-const List<BoxShadow> raisedShadow = [
-  BoxShadow(color: SocialColors.shadowDark, offset: Offset(6, 6), blurRadius: 14),
-  BoxShadow(color: Colors.white, offset: Offset(-6, -6), blurRadius: 14),
+/// Bayangan "timbul" ala web (.raise): gelap di kanan-bawah, terang di kiri-atas.
+List<BoxShadow> get raisedShadow => [
+  BoxShadow(color: SocialColors.shadowDark, offset: const Offset(6, 6), blurRadius: 14),
+  BoxShadow(color: SocialColors.shadowLight, offset: const Offset(-6, -6), blurRadius: 14),
 ];
 
 /// Kartu putih timbul (.raise.card di web).
@@ -308,7 +311,7 @@ class RankRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         gradient: highlight
-            ? const LinearGradient(colors: [SocialColors.teal50, SocialColors.surface])
+            ? LinearGradient(colors: [SocialColors.teal50, SocialColors.surface])
             : null,
         color: highlight ? null : SocialColors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -342,17 +345,18 @@ class ValueLabel extends StatelessWidget {
   final String value;
   final String unit;
   final String? note;
-  final Color color;
+  final Color? color;
 
-  const ValueLabel(this.value, this.unit, {super.key, this.note, this.color = SocialColors.text});
+  const ValueLabel(this.value, this.unit, {super.key, this.note, this.color});
 
   @override
   Widget build(BuildContext context) {
+    final c = color ?? SocialColors.text;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text.rich(TextSpan(children: [
-          TextSpan(text: value, style: SocialText.fredoka(17, color: color)),
+          TextSpan(text: value, style: SocialText.fredoka(17, color: c)),
           TextSpan(text: ' $unit', style: SocialText.nunito(11, color: SocialColors.text2)),
         ])),
         if (note != null) Text(note!, style: SocialText.nunito(11, color: SocialColors.text2)),

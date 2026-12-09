@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/challenge_models.dart';
@@ -78,6 +78,14 @@ Future<Uint8List> renderShareCardPng(ShareCardData d) async {
     c.restore();
   }
 
+  ui.Image? logoImg;
+  try {
+    final data = await rootBundle.load('assets/images/logo.png');
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final frame = await codec.getNextFrame();
+    logoImg = frame.image;
+  } catch (_) {}
+
   const ink = Color(0xFF0F2A24);
   const soft = Color(0xFF4B6660);
   const teal = Color(0xFF0B8F86);
@@ -99,7 +107,16 @@ Future<Uint8List> renderShareCardPng(ShareCardData d) async {
 
   // header
   rr(80, 90, 96, 96, 28, fill(Colors.white));
-  leaf(128, 138, 1.15, teal);
+  if (logoImg != null) {
+    c.drawImageRect(
+      logoImg,
+      Rect.fromLTWH(0, 0, logoImg.width.toDouble(), logoImg.height.toDouble()),
+      const Rect.fromLTWH(90, 100, 76, 76),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+  } else {
+    leaf(128, 138, 1.15, teal);
+  }
   text('Suap.in', 200, 160, size: 72, weight: 700, color: Colors.white);
   text('Laporan mingguan', 80, 290, size: 44, weight: 500, color: Colors.white.withValues(alpha: 0.85));
   text(d.range, 80, 360, size: 62, weight: 700, color: Colors.white);
