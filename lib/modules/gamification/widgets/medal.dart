@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/badge_info.dart';
 import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
 
@@ -52,6 +53,7 @@ class Medal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     return SizedBox(
       width: size + 8,
       child: InkWell(
@@ -74,7 +76,7 @@ class Medal extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: badge.unlocked ? Colors.black87 : Colors.grey.shade500,
+                  color: badge.unlocked ? t.text : Colors.grey.shade500,
                 ),
               ),
             ],

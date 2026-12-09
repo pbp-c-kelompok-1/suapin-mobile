@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 class ProgressBar extends StatefulWidget {
   const ProgressBar({
@@ -65,6 +66,7 @@ class _ProgressBarState extends State<ProgressBar>
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     final progress = widget.percentage.isFinite
         ? widget.percentage.clamp(0.0, 1.0)
         : 0.0;
@@ -83,7 +85,7 @@ class _ProgressBarState extends State<ProgressBar>
         child: Stack(
           children: [
             Positioned.fill(
-              child: ColoredBox(color: widget.backgroundColor),
+              child: ColoredBox(color: t.isDark ? t.surface2 : widget.backgroundColor),
             ),
             Align(
               alignment: Alignment.centerLeft,
