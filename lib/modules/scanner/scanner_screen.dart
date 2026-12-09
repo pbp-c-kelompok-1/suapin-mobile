@@ -704,8 +704,28 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
 
     if (_isCustom) {
       name = _customNameController.text.trim();
-      co2 = double.tryParse(_customCo2Controller.text.trim()) ?? 450.0;
-      if (name.isEmpty) name = 'Makanan Kustom';
+      final parsedCo2 = double.tryParse(_customCo2Controller.text.trim());
+      if (name.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Nama makanan tidak boleh kosong.'),
+            backgroundColor: ChC.danger,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      if (parsedCo2 == null || parsedCo2 <= 0 || parsedCo2 > 50000) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Estimasi emisi harus antara 1 hingga 50.000 gram CO2.'),
+            backgroundColor: ChC.danger,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      co2 = parsedCo2;
     } else if (_selectedItem != null) {
       name = _selectedItem!.name;
       co2 = _selectedItem!.co2PerServingGrams;
