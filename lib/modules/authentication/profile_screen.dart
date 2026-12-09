@@ -18,6 +18,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   UserProfile? _profile;
   bool _isLoading = true;
+  int _lastSyncEpoch = -1;
 
   @override
   void initState() {
@@ -25,8 +26,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadProfile();
   }
 
-  Future<void> _loadProfile() async {
-    setState(() => _isLoading = true);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
+      _loadProfile(silent: true);
+    }
+    _lastSyncEpoch = syncEpoch;
+  }
+
+  Future<void> _loadProfile({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     final request = context.read<CookieRequest>();
     await request.init();
     final auth = AuthService(request);

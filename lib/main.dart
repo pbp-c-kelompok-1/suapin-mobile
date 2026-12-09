@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -68,15 +70,41 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
   bool _sessionReady = false;
   bool _lastLoggedIn = false;
+  bool _isResumed = true;
+  Timer? _syncTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initSession();
+    _syncTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_sessionReady || !_isResumed) return;
+      final loggedIn = context.read<CookieRequest>().loggedIn;
+      if (loggedIn) {
+        context.read<AuthSessionNotifier>().notifyDataSync();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isResumed = state == AppLifecycleState.resumed;
+    if (_isResumed && mounted && _sessionReady) {
+      context.read<AuthSessionNotifier>().notifyDataSync();
+    }
   }
 
   Future<void> _initSession() async {
@@ -91,9 +119,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _openTab(int index) {
     final loggedIn = context.read<CookieRequest>().loggedIn;
+    final notifier = context.read<AuthSessionNotifier>();
     if (loggedIn != _lastLoggedIn) {
       _lastLoggedIn = loggedIn;
-      context.read<AuthSessionNotifier>().notifyAuthChanged();
+      notifier.notifyAuthChanged();
+    } else {
+      notifier.notifyDataSync();
     }
     setState(() {
       _selectedIndex = index;
@@ -203,6 +234,7 @@ class _FloatingNeuNavBar extends StatelessWidget {
                       label: 'Sosial',
                     ),
                   ),
+                  const SizedBox(width: 78),
                   Expanded(
                     child: _navItem(
                       index: 3,
@@ -210,19 +242,11 @@ class _FloatingNeuNavBar extends StatelessWidget {
                       label: 'Misi',
                     ),
                   ),
-                  const SizedBox(width: 72),
                   Expanded(
                     child: _navItem(
                       index: 4,
                       icon: Icons.auto_stories_rounded,
                       label: 'Cerita',
-                    ),
-                  ),
-                  Expanded(
-                    child: _navItem(
-                      index: 5,
-                      icon: Icons.person_rounded,
-                      label: 'Profil',
                     ),
                   ),
                 ],
@@ -299,9 +323,8 @@ class _FloatingNeuNavBar extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => onSelectTab(index),
       child: Center(
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: active ? ChC.teal50 : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
