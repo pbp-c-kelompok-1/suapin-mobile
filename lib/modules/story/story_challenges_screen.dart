@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import 'models/story_models.dart';
 import 'models/story_challenge_models.dart';
@@ -77,29 +78,15 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
   }
 
   Widget _card(List<Widget> children) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFDCEAE3)),
-        boxShadow: [
-          BoxShadow(
-            color: _teal.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(5, 8),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 12,
-            offset: Offset(-4, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Raise(
+        radius: 24,
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }
@@ -141,7 +128,7 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
     final selectedOpponent =
         catalog.opponents.any((item) => item.id == _opponentId)
         ? _opponentId
-        : null;
+        : (catalog.opponents.isNotEmpty ? catalog.opponents.first.id : null);
 
     final opponentField = DropdownButtonFormField<int>(
       initialValue: selectedOpponent,
@@ -252,14 +239,10 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
 
       const SizedBox(height: 22),
 
-      FilledButton.icon(
-        style: FilledButton.styleFrom(
-          backgroundColor: _green,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
-          ),
-        ),
+      ChunkyButton(
+        label: _busy ? 'Memproses...' : 'Kirim tantangan',
+        kind: ChBtnKind.ok,
+        expand: true,
         onPressed: _busy || selectedOpponent == null
             ? null
             : () => _perform(
@@ -270,11 +253,6 @@ class _StoryChallengesScreenState extends State<StoryChallengesScreen> {
                   csrfToken: catalog.csrfToken,
                 ),
               ),
-        icon: const Icon(Icons.send_rounded, size: 18),
-        label: Text(
-          _busy ? 'Memproses...' : 'Kirim tantangan',
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
       ),
 
       const SizedBox(height: 18),
