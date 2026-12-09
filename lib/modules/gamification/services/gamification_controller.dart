@@ -88,6 +88,17 @@ class DashboardController extends ChangeNotifier {
           .get(ApiConfig.endpoint('/api/user/badges/'))
           .timeout(_timeout);
 
+      if (res is List) {
+        badges = [
+          for (final x in res)
+            BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
+        ];
+        lockedBadges = [];
+        totalBadges = badges.length;
+        badgesFailed = false;
+        return;
+      }
+
       if (res is! Map<String, dynamic> || res.containsKey('detail')) {
         throw const FormatException('unexpected shape');
       }
