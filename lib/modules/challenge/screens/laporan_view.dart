@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:suapin_mobile/modules/story/story_challenges_screen.dart';
 
 import '../models/challenge_models.dart';
 import '../services/challenge_controller.dart';
@@ -992,7 +993,17 @@ class _RankCard extends StatelessWidget {
             icon: 'share',
             onPressed: () => openShareSheet(context, _shareData(d)),
           ),
-          ChunkyButton(label: 'Tantang teman', icon: 'sword', kind: ChBtnKind.ghost, onPressed: () => onOpenTab(4)),
+          ChunkyButton(
+            label: 'Tantang teman',
+            icon: 'sword',
+            kind: ChBtnKind.ghost,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StoryChallengesScreen()),
+              );
+            },
+          ),
           ChunkyButton(label: 'Leaderboard Social', icon: 'trophy', kind: ChBtnKind.ghost, onPressed: () => onOpenTab(2)),
         ]),
       ]),

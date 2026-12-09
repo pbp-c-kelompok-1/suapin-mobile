@@ -48,7 +48,7 @@ class _SocialScreenState extends State<SocialScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final t = ChT.light;
+    final t = ChScope.of(context);
     const items = [
       (Icons.leaderboard_rounded, 'Peringkat'),
       (Icons.emoji_events_rounded, 'Campus War'),
