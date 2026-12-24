@@ -58,7 +58,11 @@ class _DashboardViewState extends State<DashboardView> {
     super.dispose();
   }
 
-  String _displayName(CookieRequest request) {
+  String _displayName(CookieRequest request, GameProfile profile) {
+    final profileName = profile.username.trim();
+    if (profileName.isNotEmpty && profileName != 'Pejuang Hijau') {
+      return profileName;
+    }
     final raw = request.jsonData['username']?.toString().trim();
     if (raw != null && raw.isNotEmpty) return raw;
     return 'Sobat Bumi';
@@ -147,7 +151,11 @@ class _DashboardViewState extends State<DashboardView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildWelcomeHero(t, _displayName(request), profile),
+                          _buildWelcomeHero(
+                            t,
+                            _displayName(request, profile),
+                            profile,
+                          ),
                           const SizedBox(height: 18),
                           GestureDetector(
                             onTap: () => Navigator.push(

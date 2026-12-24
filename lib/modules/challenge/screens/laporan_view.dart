@@ -956,9 +956,9 @@ class _RankCard extends StatelessWidget {
     return Raise(
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Peringkat mingguan', style: fredoka(21.6, t.text)),
+        Text('Peringkat keseluruhan', style: fredoka(21.6, t.text)),
         const SizedBox(height: 4),
-        Text('Diurutkan dari rata-rata emisi per scan paling rendah. Minimal $minScans scan per minggu.',
+        Text('Sama dengan leaderboard Social. Diurutkan dari rata-rata emisi per scan paling rendah; minimal $minScans scan total.',
             style: nunito(14.4, t.text2, w: FontWeight.w700)),
         const SizedBox(height: 14),
         InsetBox(
@@ -1053,7 +1053,7 @@ class _RankCard extends StatelessWidget {
         break;
       case 'few_scans':
         title = 'Scan ${tab.need} makanan lagi';
-        text = 'Peringkat dihitung dari minimal $minScans scan per minggu. Sedikit lagi kamu masuk!';
+        text = 'Peringkat dihitung dari minimal $minScans scan total. Sedikit lagi kamu masuk!';
         actions = [ChunkyButton(label: 'Scan makanan', icon: 'camera', kind: ChBtnKind.ok, onPressed: () => onOpenTab(1))];
         break;
       default:

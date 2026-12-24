@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import 'models/story_models.dart';
 import 'services/story_service.dart';
@@ -15,12 +16,24 @@ class StoryDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     final request = context.watch<CookieRequest>();
     final service = StoryService(request);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFE7F5EE),
-      appBar: AppBar(title: Text('Bab $bab: $title')),
+      backgroundColor: t.bg,
+      appBar: AppBar(
+        title: Text('Bab $bab: $title'),
+        backgroundColor: t.bg,
+        foregroundColor: t.text,
+        actions: [
+          IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
+        ],
+      ),
       body: StoryAsyncView<StoryDetail>(
         key: ObjectKey(request),
         load: () => service.fetchChapter(bab),
@@ -109,8 +122,9 @@ class _ReaderState extends State<_Reader> {
   }
 
   Widget _card(List<Widget> children) {
+    final t = ChScope.of(context);
     return Card(
-      color: Colors.white,
+      color: t.surface,
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
@@ -124,10 +138,11 @@ class _ReaderState extends State<_Reader> {
   }
 
   Widget _label(String text) {
+    final t = ChScope.of(context);
     return Text(
       text,
-      style: const TextStyle(
-        color: _teal,
+      style: TextStyle(
+        color: t.tealText,
         fontSize: 12,
         fontWeight: FontWeight.bold,
         letterSpacing: 1,
@@ -136,6 +151,7 @@ class _ReaderState extends State<_Reader> {
   }
 
   Widget _dialogue(String speaker, String text, Color color) {
+    final t = ChScope.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -147,7 +163,7 @@ class _ReaderState extends State<_Reader> {
         children: [
           _label(speaker),
           const SizedBox(height: 8),
-          Text(text, style: const TextStyle(height: 1.5)),
+          Text(text, style: TextStyle(height: 1.5, color: t.text)),
         ],
       ),
     );
@@ -155,6 +171,7 @@ class _ReaderState extends State<_Reader> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ChScope.of(context);
     final pages = _pages;
     final index = _index.clamp(0, pages.length - 1).toInt();
     final page = pages[index];
@@ -169,21 +186,17 @@ class _ReaderState extends State<_Reader> {
 
       Text(
         page.title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF142C25),
+          color: t.text,
         ),
       ),
       const SizedBox(height: 12),
 
       Text(
         page.narration,
-        style: const TextStyle(
-          fontSize: 15,
-          height: 1.7,
-          color: Color(0xFF53655D),
-        ),
+        style: TextStyle(fontSize: 15, height: 1.7, color: t.text2),
       ),
       const SizedBox(height: 20),
 
@@ -199,8 +212,8 @@ class _ReaderState extends State<_Reader> {
               semanticLabel:
                   'Ilustrasi ${_scenes[page.scene]} bersama Alya dan Tunas',
               errorBuilder: (context, error, stackTrace) {
-                return const ColoredBox(
-                  color: Color(0xFFE7F5EE),
+                return ColoredBox(
+                  color: t.surface2,
                   child: Center(child: Icon(Icons.broken_image_outlined)),
                 );
               },
@@ -211,12 +224,16 @@ class _ReaderState extends State<_Reader> {
       const SizedBox(height: 20),
 
       // Dialog Alya
-      _dialogue(page.speakerOne, page.dialogueOne, const Color(0xFFF1F9F6)),
+      _dialogue(page.speakerOne, page.dialogueOne, t.surface2),
 
       const SizedBox(height: 12),
 
       // Dialog Tunas
-      _dialogue(page.speakerTwo, page.dialogueTwo, const Color(0xFFE7F5EE)),
+      _dialogue(
+        page.speakerTwo,
+        page.dialogueTwo,
+        t.isDark ? t.surface : ChC.teal50,
+      ),
     ]);
 
     final educationContent = Column(
@@ -237,12 +254,12 @@ class _ReaderState extends State<_Reader> {
 
           const SizedBox(height: 10),
 
-          const Text(
+          Text(
             'Satu hal untuk diingat',
             style: TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF142C25),
+              color: t.text,
             ),
           ),
 
@@ -250,7 +267,7 @@ class _ReaderState extends State<_Reader> {
 
           Text(
             page.takeaway,
-            style: const TextStyle(fontSize: 15, height: 1.7),
+            style: TextStyle(fontSize: 15, height: 1.7, color: t.text),
           ),
 
           const Divider(height: 32),
@@ -259,14 +276,17 @@ class _ReaderState extends State<_Reader> {
 
           const SizedBox(height: 10),
 
-          Text(page.action, style: const TextStyle(fontSize: 15, height: 1.7)),
+          Text(
+            page.action,
+            style: TextStyle(fontSize: 15, height: 1.7, color: t.text),
+          ),
         ]),
 
         const SizedBox(height: 12),
 
         // Daftar halaman
         Card(
-          color: Colors.white,
+          color: t.surface,
           elevation: 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -284,7 +304,7 @@ class _ReaderState extends State<_Reader> {
                 ListTile(
                   selected: i == index,
                   selectedColor: _teal,
-                  selectedTileColor: const Color(0xFFE7F5EE),
+                  selectedTileColor: t.surface2,
                   leading: Text('${i + 1}'.padLeft(2, '0')),
                   title: Text(pages[i].title),
                   trailing: i == index
@@ -304,14 +324,10 @@ class _ReaderState extends State<_Reader> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Tokoh dan percakapan adalah rekaan '
                 'untuk cerita edukatif.',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.6,
-                  color: Color(0xFF60736A),
-                ),
+                style: TextStyle(fontSize: 12, height: 1.6, color: t.text2),
               ),
 
               if (page.sourceLabel.isNotEmpty) ...[
@@ -330,7 +346,7 @@ class _ReaderState extends State<_Reader> {
                 const SizedBox(height: 6),
                 SelectableText(
                   page.sourceUrl,
-                  style: const TextStyle(fontSize: 11, color: _teal),
+                  style: TextStyle(fontSize: 11, color: t.tealText),
                 ),
 
                 TextButton.icon(
@@ -360,8 +376,8 @@ class _ReaderState extends State<_Reader> {
         Expanded(
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: _teal,
+              backgroundColor: t.surface,
+              foregroundColor: t.tealText,
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -385,7 +401,7 @@ class _ReaderState extends State<_Reader> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
             '${index + 1} / ${pages.length}',
-            style: const TextStyle(fontWeight: FontWeight.bold, color: _teal),
+            style: TextStyle(fontWeight: FontWeight.bold, color: t.tealText),
           ),
         ),
 
@@ -519,7 +535,7 @@ class _ReaderState extends State<_Reader> {
                     style: TextStyle(
                       fontSize: isWide ? 30 : 24,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF142C25),
+                      color: t.text,
                     ),
                   ),
 
@@ -528,17 +544,14 @@ class _ReaderState extends State<_Reader> {
                   Text(
                     'Halaman ${index + 1} dari ${pages.length}',
                     textAlign: TextAlign.end,
-                    style: const TextStyle(
-                      color: Color(0xFF60736A),
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: t.text2, fontSize: 13),
                   ),
 
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
                     value: (index + 1) / pages.length,
                     color: _teal,
-                    backgroundColor: const Color(0xFFD9EBE3),
+                    backgroundColor: t.surface2,
                     minHeight: 8,
                     borderRadius: BorderRadius.circular(10),
                   ),

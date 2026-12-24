@@ -92,7 +92,6 @@ class _BadgesPageState extends State<BadgesPage> {
   Widget build(BuildContext context) {
     final t = ChScope.of(context);
     final c = widget.c;
-
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme
@@ -100,12 +99,13 @@ class _BadgesPageState extends State<BadgesPage> {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             'Lencana',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: fredoka(22, t.text),
           ),
           backgroundColor: t.bg,
           foregroundColor: t.text,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           actions: [
             IconButton(
@@ -113,7 +113,10 @@ class _BadgesPageState extends State<BadgesPage> {
               icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
               onPressed: () => ChScope.ctrl(context).toggle(),
             ),
-            IconButton(icon: const Icon(Icons.refresh), onPressed: c.load),
+            IconButton(
+              icon: Icon(Icons.refresh, color: t.text2),
+              onPressed: c.load,
+            ),
           ],
         ),
         backgroundColor: t.bg,
@@ -187,11 +190,14 @@ class _BadgesPageState extends State<BadgesPage> {
           ),
         if (locked.isEmpty && unlocked.isEmpty)
           Raise(
+            radius: 16,
+            depth: 4,
             padding: const EdgeInsets.all(16),
             child: Text(
               _hasFilter
                   ? 'Tidak ada lencana terkunci yang sesuai penelusuranmu.'
                   : 'Gagal memuat lencana.',
+              style: nunito(13.5, ChScope.of(context).text2),
             ),
           ),
         const SizedBox(height: 16),

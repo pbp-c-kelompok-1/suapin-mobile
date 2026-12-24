@@ -106,9 +106,9 @@ class _CanteenPanelState extends State<CanteenPanel> {
         maxChildSize: 0.95,
         expand: false,
         builder: (context, scrollController) => Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: SocialColors.bg,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
           child: ListView(
             controller: scrollController,
@@ -269,7 +269,7 @@ class PostImage extends StatelessWidget {
     final placeholder = Container(
       color: SocialColors.bg,
       alignment: Alignment.center,
-      child: const Icon(Icons.image_not_supported_outlined, color: SocialColors.text2),
+      child: Icon(Icons.image_not_supported_outlined, color: SocialColors.text2),
     );
     if (url.isEmpty) return placeholder;
     return Image.network(
