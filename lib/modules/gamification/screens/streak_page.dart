@@ -281,7 +281,7 @@ class _StreakPageState extends State<StreakPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (var i = 0; i < 7; i++) _buildDay(_dayLabels[i], days[i]),
+                for (var i = 0; i < 7; i++) _buildDay(_dayLabels[i], days[i], t),
               ],
             ),
           const SizedBox(height: 16),
@@ -300,7 +300,7 @@ class _StreakPageState extends State<StreakPage> {
     );
   }
 
-  Widget _buildDay(String label, DayInfo day) {
+  Widget _buildDay(String label, DayInfo day, ChT t) {
     final Color color;
     final IconData? icon;
     switch (day.state) {
@@ -314,7 +314,7 @@ class _StreakPageState extends State<StreakPage> {
         color = _red;
         icon = Icons.close;
       default: // empty_day
-        color = Colors.grey.shade300;
+        color = t.bg;
         icon = null;
     }
 
@@ -329,7 +329,7 @@ class _StreakPageState extends State<StreakPage> {
                 shape: BoxShape.circle,
                 color: color,
                 border: day.isToday
-                    ? Border.all(color: Colors.black87, width: 2)
+                    ? Border.all(color: t.isDark ? Colors.white : Colors.black87, width: 2)
                     : null,
               ),
               child: icon == null
@@ -360,7 +360,7 @@ class _StreakPageState extends State<StreakPage> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: day.isToday ? FontWeight.bold : FontWeight.w500,
-            color: day.isToday ? Colors.black87 : Colors.grey.shade600,
+            color: day.isToday ? (t.isDark ? Colors.white : Colors.black87) : Colors.grey.shade600,
           ),
         ),
       ],
