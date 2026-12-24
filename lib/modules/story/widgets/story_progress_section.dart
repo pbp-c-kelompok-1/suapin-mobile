@@ -69,11 +69,17 @@ class _StoryProgressSectionState extends State<StoryProgressSection> {
               children: [
                 Text(
                   'PERJALANANMU',
-                  style: nunito(12, const Color(0xFF0C7775), w: FontWeight.w800)
-                      .copyWith(letterSpacing: 1.3),
+                  style: nunito(
+                    12,
+                    t.tealText,
+                    w: FontWeight.w800,
+                  ).copyWith(letterSpacing: 1.3),
                 ),
                 const SizedBox(height: 10),
-                Text('Progress XP belum dapat dimuat.', style: nunito(13.5, t.text2)),
+                Text(
+                  'Progress XP belum dapat dimuat.',
+                  style: nunito(13.5, t.text2),
+                ),
                 const SizedBox(height: 12),
                 ChunkyButton(
                   label: 'Coba lagi',

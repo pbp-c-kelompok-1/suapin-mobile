@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
+import 'package:suapin_mobile/modules/authentication/screens/login_screen.dart';
 
 import '../services/challenge_controller.dart';
 import '../ui/ch_ui.dart';
@@ -38,8 +39,11 @@ class _ChallengeScreenState extends State<ChallengeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final loggedIn = context.watch<CookieRequest>().loggedIn;
     final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
-    if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
+    if (loggedIn && _c.data == null && !_c.loading) {
+      _c.load();
+    } else if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
       _c.load(silent: true);
     }
     _lastSyncEpoch = syncEpoch;
@@ -71,10 +75,10 @@ class _ChallengeScreenState extends State<ChallengeScreen>
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Raise(
-        radius: 26,
-        depth: 8,
+        radius: 24,
+        depth: 5,
         padding: const EdgeInsets.all(6),
         child: Row(
           children: List.generate(items.length, (i) {
@@ -88,21 +92,21 @@ class _ChallengeScreenState extends State<ChallengeScreen>
                   setState(() {});
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                   decoration: BoxDecoration(
                     color: active ? (t.isDark ? ChC.teal700.withValues(alpha: 0.35) : ChC.teal50) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                     boxShadow: active
                         ? [
                             BoxShadow(
-                              color: t.shD.withValues(alpha: 0.65),
+                              color: t.shD.withValues(alpha: 0.6),
                               offset: const Offset(2, 2),
-                              blurRadius: 6,
+                              blurRadius: 5,
                             ),
                             BoxShadow(
                               color: t.shL,
                               offset: const Offset(-2, -2),
-                              blurRadius: 6,
+                              blurRadius: 5,
                             ),
                           ]
                         : null,
@@ -220,13 +224,47 @@ class _ChallengeScreenState extends State<ChallengeScreen>
   }
 
   Widget _errorView(BuildContext context, ChT t) {
+    final loggedIn = context.read<CookieRequest>().loggedIn;
+    // A backend response can mention login when its session cookie was rejected,
+    // even though the local CookieRequest still says the user is logged in.
+    // Do not label that state as "belum masuk"; show the backend error and let
+    // the user retry or explicitly open the login screen.
+    final needsLogin = !loggedIn;
     return ListView(padding: const EdgeInsets.all(24), children: [
       const SizedBox(height: 40),
       EmptyCard(
         pose: 'bingung',
-        title: 'Belum bisa memuat data',
-        text: _c.error ?? 'Periksa koneksi dan pastikan kamu sudah masuk (login).',
-        actions: [ChunkyButton(label: 'Coba lagi', kind: ChBtnKind.ok, onPressed: _c.load)],
+        title: needsLogin ? 'Kamu Belum Masuk Akun' : 'Belum bisa memuat data',
+        text: needsLogin
+            ? 'Silakan masuk akun terlebih dahulu untuk membuka Misi, Laporan & Notifikasi.'
+            : (_c.error ?? 'Periksa koneksi internet dan coba lagi.'),
+        actions: [
+          if (needsLogin)
+            ChunkyButton(
+              label: 'Masuk Akun',
+              kind: ChBtnKind.cta,
+              onPressed: () async {
+                final ok = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+                if (ok == true && mounted) _c.load();
+              },
+            ),
+          if (loggedIn && (_c.error ?? '').toLowerCase().contains('login'))
+            ChunkyButton(
+              label: 'Masuk ulang',
+              kind: ChBtnKind.ghost,
+              onPressed: () async {
+                final ok = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+                if (ok == true && mounted) _c.load();
+              },
+            ),
+          ChunkyButton(label: 'Coba lagi', kind: ChBtnKind.ok, onPressed: _c.load),
+        ],
       ),
     ]);
   }

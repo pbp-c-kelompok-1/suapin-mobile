@@ -122,6 +122,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: Text('Profil Pengguna', style: fredoka(24, t.text)),
         actions: [
           IconButton(
+            tooltip: t.isDark ? 'Mode terang' : 'Mode gelap',
+            icon: ChIcon(t.isDark ? 'sun' : 'moon', size: 20, color: t.text2),
+            onPressed: () => ChScope.ctrl(context).toggle(),
+          ),
+          IconButton(
             icon: Icon(Icons.refresh_rounded, color: t.text2),
             tooltip: 'Segarkan data',
             onPressed: _loadProfile,
