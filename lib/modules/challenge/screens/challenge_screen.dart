@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/tab_visibility.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
@@ -41,6 +42,9 @@ class _ChallengeScreenState extends State<ChallengeScreen>
     super.didChangeDependencies();
     final loggedIn = context.watch<CookieRequest>().loggedIn;
     final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    // Lihat TabVisibility: halaman yang tidak terlihat menunda penarikan
+    // datanya sampai tabnya dibuka, termasuk pemuatan pertama.
+    if (!TabVisibility.of(context)) return;
     if (loggedIn && _c.data == null && !_c.loading) {
       _c.load();
     } else if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../core/widgets/tab_visibility.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -36,6 +37,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    // Halaman yang tidak sedang dilihat sengaja tidak menyentuh
+    // _lastSyncEpoch, jadi ia menarik data nanti saat tabnya dibuka,
+    // bukan sekarang bersama lima halaman lain yang ikut ter-mount.
+    if (!TabVisibility.of(context)) return;
     if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
       _loadData(silent: true);
     }

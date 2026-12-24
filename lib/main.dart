@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
+import 'core/widgets/tab_visibility.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/screens/dashboard.dart';
 import 'modules/authentication/profile_screen.dart';
@@ -173,13 +174,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       _lastLoggedIn = request.loggedIn;
     }
 
-    final List<Widget> pages = [
+    final List<Widget> rawPages = <Widget>[
       DashboardPage(onOpenTab: _openTab),
       const ScannerScreen(),
       const SocialScreen(),
       MissionPage(onOpenTab: _openTab),
       const StoryScreen(),
       const ProfileScreen(),
+    ];
+
+    // IndexedStack menahan keenam halaman tetap ter-mount. Penanda ini yang
+    // membuat hanya halaman yang sedang dilihat ikut menyegarkan datanya.
+    final List<Widget> pages = <Widget>[
+      for (var i = 0; i < rawPages.length; i++)
+        TabVisibility(isActive: i == _selectedIndex, child: rawPages[i]),
     ];
 
     return Scaffold(

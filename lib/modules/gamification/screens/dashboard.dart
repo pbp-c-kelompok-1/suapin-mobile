@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/tab_visibility.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
@@ -38,6 +39,10 @@ class _DashboardPageState extends State<DashboardPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final syncEpoch = context.watch<AuthSessionNotifier>().syncEpoch;
+    // Halaman yang tidak sedang dilihat sengaja tidak menyentuh
+    // _lastSyncEpoch, jadi ia menarik data nanti saat tabnya dibuka,
+    // bukan sekarang bersama lima halaman lain yang ikut ter-mount.
+    if (!TabVisibility.of(context)) return;
     if (_lastSyncEpoch != -1 && syncEpoch != _lastSyncEpoch) {
       _c.load(silent: true);
     }
