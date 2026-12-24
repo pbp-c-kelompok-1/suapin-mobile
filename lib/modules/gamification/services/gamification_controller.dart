@@ -22,19 +22,6 @@ class DashboardController extends ChangeNotifier {
 
   String? error;
   bool needsLogin = false;
-  bool _disposed = false;
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-
-  @override
-  void notifyListeners() {
-    if (_disposed) return;
-    super.notifyListeners();
-  }
 
   Future<void> load({bool silent = false}) async {
     if (!silent) {
@@ -45,7 +32,6 @@ class DashboardController extends ChangeNotifier {
     }
 
     await request.init();
-    if (_disposed) return;
 
     if (!request.loggedIn) {
       profile = null;
@@ -61,7 +47,6 @@ class DashboardController extends ChangeNotifier {
       final dynamic res = await request
           .get(ApiConfig.endpoint('/api/user/game_profile/'))
           .timeout(_timeout);
-      if (_disposed) return;
 
       if (res is! Map<String, dynamic>) {
         throw const FormatException('unexpected shape');
@@ -79,7 +64,6 @@ class DashboardController extends ChangeNotifier {
 
       profile = GameProfile.fromJson(res);
       await _loadBadges();
-      if (_disposed) return;
 
       error = null;
       needsLogin = false;
@@ -107,53 +91,53 @@ class DashboardController extends ChangeNotifier {
       if (res is List) {
         badges = [
           for (final x in res)
-            if (x is Map<String, dynamic>)
-              BadgeInfo.fromApi(x, unlocked: true),
+            if (x is Map<String, dynamic>) BadgeInfo.fromApi(x, unlocked: true),
         ];
+
         final unlockedCodes = badges.map((b) => b.code).toSet();
-        try {
-          final dynamic allRes = await request
-              .get(ApiConfig.endpoint('/api/badges/'))
-              .timeout(_timeout);
-          if (allRes is List) {
-            lockedBadges = [
-              for (final x in allRes)
-                if (x is Map<String, dynamic> &&
-                    !unlockedCodes.contains(x['code']?.toString() ?? ''))
-                  BadgeInfo.fromApi(x, unlocked: false),
-            ];
-          } else {
-            lockedBadges = [];
-          }
-        } catch (_) {
-          lockedBadges = [];
+
+        final dynamic allRes = await request
+            .get(ApiConfig.endpoint('/api/badges/'))
+            .timeout(_timeout);
+
+        if (allRes is! List) {
+          throw const FormatException('Unexpected badges response');
         }
-        totalBadges = badges.length + lockedBadges.length;
-        badgesFailed = false;
-        return;
+
+        lockedBadges = [
+          for (final x in allRes)
+            if (x is Map<String, dynamic> &&
+                !unlockedCodes.contains(x['code']?.toString() ?? ''))
+              BadgeInfo.fromApi(x, unlocked: false),
+        ];
+      } else if (res is Map<String, dynamic> && !res.containsKey('detail')) {
+        badges = [
+          for (final x in (res['unlocked'] as List))
+            BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
+        ];
+
+        lockedBadges = [
+          for (final x in (res['locked'] as List))
+            BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: false),
+        ];
+      } else {
+        throw const FormatException('Unexpected response shape');
       }
-
-      if (res is! Map<String, dynamic> || res.containsKey('detail')) {
-        throw const FormatException('unexpected shape');
-      }
-
-      badges = [
-        for (final x in (res['unlocked'] as List))
-          BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: true),
-      ];
-
-      lockedBadges = [
-        for (final x in (res['locked'] as List))
-          BadgeInfo.fromApi(x as Map<String, dynamic>, unlocked: false),
-      ];
 
       totalBadges = badges.length + lockedBadges.length;
-
       badgesFailed = false;
+    } on TimeoutException {
+      _resetBadges();
     } catch (_) {
-      badges = [];
-      badgesFailed = true;
+      _resetBadges();
     }
+  }
+
+  void _resetBadges() {
+    badges = [];
+    lockedBadges = [];
+    totalBadges = 0;
+    badgesFailed = true;
   }
 
   Future<void> deleteBadge(String code) async {
@@ -210,7 +194,9 @@ class DashboardController extends ChangeNotifier {
   void _throwIfDenied(Map<String, dynamic> body, bool loginRequired) {
     final detail = body['detail'];
     if (detail == null || body.containsKey('ok')) return;
-    if (loginRequired) {}
+    if (loginRequired) {
+      _fail('Permintaan ditolak oleh server.');
+    }
   }
 
   void _fail(String message, {bool needsLogin = false}) {
