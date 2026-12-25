@@ -133,6 +133,9 @@ class ChallengeController extends ChangeNotifier {
       d.chestClaimed = true;
       d.game.freezes = (r.data['freezes'] as num?)?.toInt() ?? d.game.freezes;
       cheerTick++;
+    } else if (!r.ok && r.message.contains('minggu ini sudah habis') && d != null) {
+      d.chestCanClaim = false;
+      d.chestMessage = 'Kamu bisa klaim peti hadiah lagi minggu depan.';
     }
     notifyListeners();
     return r;

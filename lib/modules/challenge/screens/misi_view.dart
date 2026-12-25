@@ -31,7 +31,9 @@ class MisiView extends StatelessWidget {
       if (r.data['leveledUp'] == true) {
         final lv = r.data['level'];
         Future.delayed(const Duration(milliseconds: 1800), () {
-          if (context.mounted) chToast(context, 'Naik ke level $lv!', icon: 'trophy');
+          if (context.mounted) {
+            chToast(context, 'Naik ke level $lv!', icon: 'trophy');
+          }
         });
       }
     } else {
@@ -63,7 +65,13 @@ class MisiView extends StatelessWidget {
       bubbleSub = 'Foto makananmu supaya streak tetap aman.';
     } else if (left == 0) {
       bubbleTitle = 'Semua misi beres!';
-      bubbleSub = 'Buka petimu, lalu lanjut besok ya.';
+      bubbleSub = d.chestClaimed
+          ? 'Peti bonusmu sudah dibuka. Lanjut besok ya.'
+          : d.chestCanClaim
+              ? 'Buka petimu, lalu lanjut besok ya.'
+              : (d.chestMessage.isEmpty
+                  ? 'Kamu bisa klaim peti hadiah lagi minggu depan.'
+                  : d.chestMessage);
     } else {
       bubbleTitle = 'Tinggal $left misi lagi, ayo!';
       bubbleSub = over ? 'Budget karbonmu sudah terlewat hari ini.' : 'Budget karbonmu masih aman hari ini.';
@@ -183,6 +191,8 @@ class MisiView extends StatelessWidget {
         _Chest(
           ready: d.chestReady,
           opened: d.chestClaimed,
+          canClaim: d.chestCanClaim,
+          message: d.chestMessage,
           freezes: d.game.freezes,
           onOpen: () => _openChest(context),
         ),
@@ -422,17 +432,26 @@ class _QuestCard extends StatelessWidget {
 }
 
 class _Chest extends StatelessWidget {
-  final bool ready, opened;
+  final bool ready, opened, canClaim;
   final int freezes;
+  final String message;
   final VoidCallback onOpen;
-  const _Chest({required this.ready, required this.opened, required this.freezes, required this.onOpen});
+  const _Chest({required this.ready, required this.opened, required this.canClaim, required this.message, required this.freezes, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     final t = ChScope.of(context);
-    final title = opened ? 'Streak freeze didapat!' : ready ? 'Peti bonus siap dibuka' : 'Peti bonus terkunci';
+    final blocked = ready && !opened && !canClaim;
+    final weeklyLimit = message.contains('minggu depan');
+    final title = opened
+        ? 'Streak freeze didapat!'
+        : blocked
+            ? weeklyLimit ? 'Batas klaim freeze minggu ini habis' : 'Streak freeze penuh'
+            : ready ? 'Peti bonus siap dibuka' : 'Peti bonus terkunci';
     final desc = opened
         ? 'Kamu punya $freezes streak freeze. Streak aman kalau kamu skip 1 hari.'
+        : blocked
+            ? (message.isEmpty ? 'Kamu bisa klaim peti hadiah lagi minggu depan.' : message)
         : ready
             ? 'Ketiga misi selesai. Ambil hadiahmu.'
             : 'Selesaikan ketiga misi untuk buka peti dan dapat 1 streak freeze.';
@@ -482,10 +501,12 @@ class _Chest extends StatelessWidget {
         ]),
         const SizedBox(height: 16),
         ChunkyButton(
-          label: opened ? 'Sudah dibuka' : 'Buka peti',
+          label: opened
+              ? 'Sudah dibuka'
+              : blocked ? weeklyLimit ? 'Klaim minggu depan' : 'Gunakan freeze dulu' : 'Buka peti',
           kind: ChBtnKind.ok,
           expand: true,
-          onPressed: (!ready || opened) ? null : onOpen,
+          onPressed: (!ready || opened || !canClaim) ? null : onOpen,
         ),
       ]),
     );

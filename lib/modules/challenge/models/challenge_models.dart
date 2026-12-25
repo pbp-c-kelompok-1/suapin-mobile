@@ -530,7 +530,8 @@ class ChallengeData {
   double budgetUsedKg, budgetMaxKg;
   int scansToday, totalScans;
   List<ChQuest> quests;
-  bool chestReady, chestClaimed;
+  bool chestReady, chestClaimed, chestCanClaim;
+  String chestMessage;
   List<ChWeekBar> weekly;
   bool hasWeekData;
   ChWeeklyRanking? weeklyRanking;
@@ -550,6 +551,8 @@ class ChallengeData {
     required this.quests,
     required this.chestReady,
     required this.chestClaimed,
+    required this.chestCanClaim,
+    required this.chestMessage,
     required this.weekly,
     required this.hasWeekData,
     required this.weeklyRanking,
@@ -575,6 +578,8 @@ class ChallengeData {
       quests: _l(j['quests']).map((x) => ChQuest.fromJson(_m(x))).toList(),
       chestReady: _b(chest['ready']),
       chestClaimed: _b(chest['claimed']),
+      chestCanClaim: chest.containsKey('canClaim') ? _b(chest['canClaim']) : true,
+      chestMessage: _s(chest['message']),
       weekly: _l(j['weekly']).map((x) => ChWeekBar.fromJson(_m(x))).toList(),
       hasWeekData: _b(j['hasWeekData']),
       weeklyRanking: wr is Map ? ChWeeklyRanking.fromJson(_m(wr)) : null,
