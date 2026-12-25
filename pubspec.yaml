@@ -67,6 +67,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/piring/
     - assets/avatars/
 
   # Font yang sama dengan situs web Suap.in (Google Fonts, lisensi OFL: assets/fonts/OFL.txt).

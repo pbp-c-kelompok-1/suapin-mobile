@@ -6,7 +6,7 @@ import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 import 'package:suapin_mobile/modules/gamification/models/game_profile.dart';
 import 'package:suapin_mobile/modules/gamification/screens/badge_page.dart';
-import 'package:suapin_mobile/modules/gamification/screens/landing_page.dart';
+import 'package:suapin_mobile/modules/authentication/screens/landing_screen.dart';
 import 'package:suapin_mobile/modules/gamification/screens/level_page.dart';
 import 'package:suapin_mobile/modules/gamification/screens/streak_page.dart';
 import 'package:suapin_mobile/modules/gamification/services/gamification_controller.dart';
@@ -145,7 +145,7 @@ class _DashboardViewState extends State<DashboardView> {
             backgroundColor: t.bg,
             body: _c.loading || profile == null
                 ? _c.error != null
-                      ? LandingPage(onRefresh: _c.load, onAuthReturn: _c.load)
+                      ? LandingBody(onRefresh: _c.load, onAuthReturn: _c.load)
                       : const Center(child: CircularProgressIndicator(color: ChC.teal500))
                 : RefreshIndicator(
                     color: ChC.teal500,

@@ -75,7 +75,7 @@ class _ChallengeScreenState extends State<ChallengeScreen>
       (icon: Icons.flag_rounded, label: 'Misi', badge: 0),
       (icon: Icons.bar_chart_rounded, label: 'Laporan', badge: 0),
       (icon: Icons.notifications_rounded, label: 'Notif', badge: unread),
-      (icon: Icons.person_outline_rounded, label: 'Target', badge: 0),
+      (icon: Icons.person_outline_rounded, label: 'Profil', badge: 0),
     ];
 
     return Padding(

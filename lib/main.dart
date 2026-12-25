@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/modules/authentication/screens/landing_screen.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 import 'core/widgets/tab_visibility.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
@@ -173,6 +174,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (request.loggedIn != _lastLoggedIn) {
       _lastLoggedIn = request.loggedIn;
     }
+
+    // Yang belum masuk melihat landing page, bukan cangkang bernavigasi.
+    // Lima tab yang semuanya berujung "kamu belum masuk akun" bukan
+    // navigasi, itu lima jalan buntu; dan bilah bawah di situ membuat
+    // judul "Suap.in" tergambar dua kali.
+    if (!request.loggedIn) return const LandingScreen();
 
     final List<Widget> rawPages = <Widget>[
       DashboardPage(onOpenTab: _openTab),

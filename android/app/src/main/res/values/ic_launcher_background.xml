@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#EAF7F1</color>
+    <!-- Warna tanda Suap.in, sama dengan variabel teal-700 di web.
+         Dulu #EAF7F1, warna latar halaman, yang membuat sendok putih pada
+         lapisan depan ikon adaptif hilang di peluncur. -->
+    <color name="ic_launcher_background">#086866</color>
 </resources>
