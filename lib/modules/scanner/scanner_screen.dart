@@ -540,7 +540,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           : 'Peringatan: Kamu telah melebihi batas anggaran karbon harian!',
                       style: nunito(
                         12.5,
-                        remaining > 0 ? ChC.green700 : ChC.danger,
+                        remaining > 0 ? t.greenText : ChC.danger,
                         w: FontWeight.w800,
                       ),
                     ),
@@ -679,7 +679,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             '+${log.co2Grams.toInt()}g',
                             style: fredoka(
                               15,
-                              log.co2Grams > 800 ? ChC.danger : ChC.green600,
+                              log.co2Grams > 800 ? ChC.danger : t.greenText,
                             ),
                           ),
                           IconButton(
@@ -790,7 +790,7 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                         ),
                         child: Text(
                           '+${result.xpEarned} XP',
-                          style: nunito(12, ChC.green700, w: FontWeight.w800),
+                          style: nunito(12, t.greenText, w: FontWeight.w800),
                         ),
                       ),
                     ],
@@ -798,7 +798,7 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                   const SizedBox(height: 4),
                   Text(
                     '${result.statusLabel} • ${result.analogy}',
-                    style: nunito(12.5, ChC.teal700, w: FontWeight.w700),
+                    style: nunito(12.5, t.tealText, w: FontWeight.w700),
                   ),
                 ],
               ),
@@ -851,7 +851,7 @@ class _AiScanResultSheetState extends State<_AiScanResultSheet> {
                       ),
                       Text(
                         '${item.co2Grams.toInt()}g CO2',
-                        style: fredoka(14, ChC.green600),
+                        style: fredoka(14, t.greenText),
                       ),
                     ],
                   ),

@@ -63,6 +63,16 @@ class _SuapinAppState extends State<SuapinApp> {
                   surface: t.surface,
                   brightness: t.isDark ? Brightness.dark : Brightness.light,
                 ),
+                snackBarTheme: SnackBarThemeData(
+                  backgroundColor: t.isDark
+                      ? const Color(0xFF244038)
+                      : const Color(0xFF1F3931),
+                  contentTextStyle: nunito(
+                    14,
+                    Colors.white,
+                    w: FontWeight.w700,
+                  ),
+                ),
                 textTheme: TextTheme(
                   headlineLarge: fredoka(28, t.text, w: FontWeight.w700),
                   headlineMedium: fredoka(24, t.text, w: FontWeight.w700),
@@ -338,7 +348,7 @@ class _FloatingNeuNavBar extends StatelessWidget {
                       'Scan',
                       style: nunito(
                         10.5,
-                        scanSelected ? ChC.green700 : t.text2,
+                        scanSelected ? t.greenText : t.text2,
                         w: FontWeight.w800,
                       ),
                     ),
@@ -365,7 +375,9 @@ class _FloatingNeuNavBar extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: active ? ChC.teal50 : Colors.transparent,
+            color: active
+                ? (t.isDark ? t.surface2 : ChC.teal50)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             boxShadow: active
                 ? [
@@ -388,7 +400,7 @@ class _FloatingNeuNavBar extends StatelessWidget {
               Icon(
                 icon,
                 size: 21,
-                color: active ? ChC.teal700 : t.text2,
+                color: active ? t.tealText : t.text2,
               ),
               const SizedBox(height: 2),
               Text(
@@ -397,7 +409,7 @@ class _FloatingNeuNavBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: nunito(
                   10,
-                  active ? ChC.teal800 : t.text2,
+                  active ? t.tealText : t.text2,
                   w: active ? FontWeight.w800 : FontWeight.w700,
                 ),
               ),
