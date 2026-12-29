@@ -33,7 +33,7 @@ Suap.in hadir menjawab kendala tersebut dengan memanfaatkan kebiasaan memotret m
 4. Bersaing secara positif dengan teman sekampus melalui Leaderboard mingguan dan ajang kompetisi antaruniversitas (*Campus War*).
 5. Menyelesaikan misi ramah lingkungan serta membuka episode komik edukatif mengenai rantai pasok makanan.
 
-Seluruh data transaksi dan rekam jejak pengguna tersimpan secara terpusat di server backend Django (PWS) dan disajikan secara asinkron ke aplikasi mobile Flutter.
+Seluruh data transaksi dan rekam jejak pengguna tersimpan secara terpusat di server backend Django yang saat ini di-deploy di Render dengan PostgreSQL Supabase, lalu disajikan secara asinkron ke aplikasi mobile Flutter.
 
 ---
 
@@ -102,7 +102,7 @@ Aplikasi Suap.in memiliki dua peran utama pengguna:
 
 ## 🔄 Alur Pengintegrasian Data (Flutter ↔ Web Django REST Framework)
 
-Integrasi data antara aplikasi mobile Flutter dan backend web Django (PWS) berjalan menggunakan pola arsitektur Client-Server berbasis RESTful API:
+Integrasi data antara aplikasi mobile Flutter dan backend web Django di Render berjalan menggunakan pola arsitektur Client-Server berbasis RESTful API:
 
 ```
 [ Aplikasi Mobile Flutter ]
@@ -110,11 +110,11 @@ Integrasi data antara aplikasi mobile Flutter dan backend web Django (PWS) berja
        │  1. HTTP Request (GET / POST / PUT / DELETE)
        │     Header: Cookie Session / Token + JSON Body
        ▼
-[ Django REST Framework (PWS Server) ]
+[ Django REST Framework (Render Web Service) ]
        │
        │  2. Serializer Validasi & ORM Query
        ▼
-[ Database PostgreSQL (PWS) ]
+[ Database PostgreSQL (Supabase) ]
        │
        │  3. Data tersimpan / ter-update
        ▼
@@ -129,7 +129,7 @@ Integrasi data antara aplikasi mobile Flutter dan backend web Django (PWS) berja
 
 ### Rincian Tahapan Alur:
 1. **Permintaan Data (HTTP Request):**
-   Aplikasi Flutter mengirimkan request asinkron (`http` package / `pbp_django_auth`) ke endpoint web service Django yang di-host di PWS.
+   Aplikasi Flutter mengirimkan request asinkron (`http` package / `pbp_django_auth`) ke endpoint web service Django yang di-host di Render.
 2. **Autentikasi & Keamanan:**
    Setiap interaksi pengguna yang memerlukan hak akses mengirimkan token atau cookie sesi yang tervalidasi pada backend Django untuk memastikan data pengguna aman dan terisolasi.
 3. **Pemrosesan Backend (Django REST Framework):**
@@ -216,7 +216,7 @@ Aplikasi Suap.in Mobile dapat diunduh dan dipasang di Android Emulator maupun pe
 
 ## Tautan Video Demonstrasi Aplikasi
 
-Video demonstrasi penggunaan aplikasi Suap.in Mobile (alur integrasi dari web PWS hingga aplikasi Android) dapat diakses melalui tautan berikut:
+Video demonstrasi penggunaan aplikasi Suap.in Mobile (alur integrasi web hingga aplikasi Android) dapat diakses melalui tautan berikut:
 
 - **[Tonton Video Demonstrasi Suap.in Mobile (YouTube)](https://youtu.be/hwfAkgMayJE?si=ZsLRIICZ44K7iOv1)**
 
@@ -231,8 +231,8 @@ Rancangan antarmuka aplikasi Suap.in dapat diakses melalui tautan berikut:
 
 ## Tautan Repositori & Deployment
 
-- **Repositori Situs Web (Django PTS):** [https://github.com/pbp-c-kelompok-1/suap.in](https://github.com/pbp-c-kelompok-1/suap.in)
-- **Deployment Web PWS:** [https://syahid-arkan-suapin.pws.cs.ui.ac.id/](https://syahid-arkan-suapin.pws.cs.ui.ac.id/)
+- **Repositori Situs Web (Render):** [https://github.com/pbp-c-kelompok-1/suapin-render](https://github.com/pbp-c-kelompok-1/suapin-render)
+- **Deployment Web Render:** [https://suapin-render-sp5t.onrender.com/](https://suapin-render-sp5t.onrender.com/)
 - **Repositori Mobile (Flutter):** [https://github.com/pbp-c-kelompok-1/suapin-mobile](https://github.com/pbp-c-kelompok-1/suapin-mobile)
 
 ---
@@ -243,7 +243,7 @@ Rancangan antarmuka aplikasi Suap.in dapat diakses melalui tautan berikut:
 
 Selama pengembangan **Suap.in Mobile** dan integrasinya dengan backend Django (`suap.in`), anggota kelompok memanfaatkan asisten AI (ChatGPT, Claude, dan Gemini) sebagai alat bantu teknis untuk mempercepat pengerjaan, berdiskusi soal struktur kode, mencari penyebab *error* (debugging), serta membantu menyusun kasus uji (*unit test*).
 
-Seluruh keputusan desain, alur integrasi REST API dengan server PWS, penyesuaian logika bisnis tiap modul, serta verifikasi langsung di browser dan emulator tetap dikerjakan, diperiksa, dan dipertanggungjawabkan oleh masing-masing anggota kelompok.
+Seluruh keputusan desain, alur integrasi REST API dengan server Render, penyesuaian logika bisnis tiap modul, serta verifikasi langsung di browser dan emulator tetap dikerjakan, diperiksa, dan dipertanggungjawabkan oleh masing-masing anggota kelompok.
 
 ### Deklarasi Per Anggota
 
