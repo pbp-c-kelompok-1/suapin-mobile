@@ -232,7 +232,7 @@ Rancangan antarmuka aplikasi Suap.in dapat diakses melalui tautan berikut:
 ## Tautan Repositori & Deployment
 
 - **Repositori Situs Web (Render):** [https://github.com/pbp-c-kelompok-1/suapin-render](https://github.com/pbp-c-kelompok-1/suapin-render)
-- **Deployment Web Render:** [https://suapin-render-sp5t.onrender.com/](https://suapin-render-sp5t.onrender.com/)
+- **Deployment Web Render:** [https://suapin-render.onrender.com/](https://suapin-render.onrender.com/)
 - **Repositori Mobile (Flutter):** [https://github.com/pbp-c-kelompok-1/suapin-mobile](https://github.com/pbp-c-kelompok-1/suapin-mobile)
 
 ---
