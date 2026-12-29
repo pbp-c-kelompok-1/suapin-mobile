@@ -61,5 +61,5 @@ jobs:
         with:
           tag_name: v1.0.0
           name: Suap.in Mobile v1.0.0
-          body: Rilis APK Android aplikasi Suap.in Mobile yang terintegrasi dengan server PWS.
+          body: Rilis APK Android aplikasi Suap.in Mobile yang terintegrasi dengan backend Render.
           files: suapin-mobile-release.apk
