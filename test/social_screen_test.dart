@@ -77,7 +77,7 @@ void main() {
     });
     await pumpSocial(tester, http);
 
-    await tester.tap(find.widgetWithText(Tab, 'Teman'));
+    await tester.tap(find.text('Teman').first);
     await tester.pumpAndSettle();
     expect(find.text('Masuk dulu'), findsOneWidget);
   });
@@ -102,7 +102,7 @@ void main() {
     });
     await pumpSocial(tester, http);
 
-    await tester.tap(find.widgetWithText(Tab, 'Teman'));
+    await tester.tap(find.text('Teman').first);
     await tester.pumpAndSettle();
     expect(find.text('Belum punya teman'), findsOneWidget);
 
