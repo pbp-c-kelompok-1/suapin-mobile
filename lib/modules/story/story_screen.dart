@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:suapin_mobile/core/widgets/tab_visibility.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
 import 'models/story_models.dart';
@@ -22,8 +23,21 @@ class _StoryScreenState extends State<StoryScreen> {
   String _query = '';
   String _filter = 'all';
   int _refreshVersion = 0;
+  bool _wasActive = false;
 
   static const Color _teal = Color(0xFF0C7775);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isActive = TabVisibility.of(context);
+    if (isActive && !_wasActive) {
+      // The IndexedStack keeps Story mounted while other tabs mutate XP.
+      // Reload its catalog and progress when the user returns to Story.
+      _refreshVersion++;
+    }
+    _wasActive = isActive;
+  }
 
   List<StoryComic> _filterComics(List<StoryComic> comics) {
     final query = _query.trim().toLowerCase();

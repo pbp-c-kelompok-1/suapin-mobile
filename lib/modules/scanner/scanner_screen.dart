@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import '../../core/widgets/tab_visibility.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:suapin_mobile/core/auth/auth_session_notifier.dart';
 import 'package:suapin_mobile/modules/challenge/ui/ch_ui.dart';
 
+import '../../core/widgets/tab_visibility.dart';
 import 'models/food_models.dart';
 import 'services/scanner_service.dart';
 
@@ -508,18 +508,27 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final title = Text(
                           'Anggaran Karbon Hari Ini',
                           style: fredoka(17, t.text),
-                        ),
-                        Text(
+                        );
+                        final total = Text(
                           '${budget.usedGrams.toInt()} / ${budget.budgetGrams.toInt()} g CO2',
                           style: nunito(13, t.text2, w: FontWeight.w800),
-                        ),
-                      ],
+                        );
+                        if (constraints.maxWidth < 390) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [title, const SizedBox(height: 4), total],
+                          );
+                        }
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [title, total],
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     ClipRRect(
@@ -981,6 +990,12 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
   @override
   Widget build(BuildContext context) {
     final t = ChScope.of(context);
+    // Parent refreshes the catalog after a save, so selected FoodItem objects
+    // can become stale even when the database row is unchanged. Use stable IDs
+    // for dropdown values and collapse accidental duplicate rows from the API.
+    final catalogById = <int, FoodItem>{
+      for (final item in widget.catalog) item.id: item,
+    };
     final co2 = _isCustom
         ? (double.tryParse(_customCo2Controller.text) ?? 0.0)
         : (_selectedItem?.co2PerServingGrams ?? 0.0);
@@ -1037,8 +1052,10 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
           ),
           const SizedBox(height: 16),
           if (!_isCustom) ...[
-            DropdownButtonFormField<FoodItem>(
-              initialValue: _selectedItem,
+            DropdownButtonFormField<int>(
+              initialValue: catalogById.containsKey(_selectedItem?.id)
+                  ? _selectedItem!.id
+                  : catalogById.keys.firstOrNull,
               decoration: InputDecoration(
                 labelText: 'Katalog Makanan Indonesia',
                 filled: true,
@@ -1047,16 +1064,18 @@ class _ManualFoodDialogState extends State<_ManualFoodDialog> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              items: widget.catalog.map((item) {
-                return DropdownMenuItem<FoodItem>(
-                  value: item,
+              items: catalogById.values.map((item) {
+                return DropdownMenuItem<int>(
+                  value: item.id,
                   child: Text(
                     '${item.name} (${item.co2PerServingGrams.toInt()}g CO2)',
                     style: nunito(13.5, t.text),
                   ),
                 );
               }).toList(),
-              onChanged: (val) => setState(() => _selectedItem = val),
+              onChanged: (id) => setState(() {
+                if (id != null) _selectedItem = catalogById[id];
+              }),
             ),
           ] else ...[
             TextField(
