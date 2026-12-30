@@ -120,12 +120,63 @@ class _ScannerScreenState extends State<ScannerScreen> {
       );
       if (!mounted) return;
       setState(() => _isScanning = false);
+      if (result.detectedItems.isEmpty) {
+        _showNoFoodDetectedDialog(bytes, mime);
+        return;
+      }
       _showAiResultSheet(bytes, result);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isScanning = false);
       _showScanFailureDialog(bytes, mime, e.toString());
     }
+  }
+
+  void _showNoFoodDetectedDialog(Uint8List bytes, String mime) {
+    final t = ChScope.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: t.surface,
+        title: Text('Makanan belum terdeteksi', style: fredoka(20, t.text)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'AI belum menemukan makanan di foto ini. Pastikan makanan terlihat jelas, lalu coba lagi atau pilih foto lain.',
+                style: nunito(14, t.text2),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(
+                  bytes,
+                  height: 150,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Pilih foto lain'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _analyzeImage(bytes, mime);
+            },
+            child: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showScanFailureDialog(Uint8List bytes, String mime, String error) {
