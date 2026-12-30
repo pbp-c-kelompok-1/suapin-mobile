@@ -82,7 +82,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Future<void> _pickAndScanImage(ImageSource source) async {
     final messenger = ScaffoldMessenger.of(context);
-    final service = ScannerService(context.read<CookieRequest>());
     XFile? picked;
     try {
       picked = await _picker.pickImage(
@@ -108,6 +107,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final lowerName = picked.name.toLowerCase();
     final mime = lowerName.endsWith('.png') ? 'image/png' : 'image/jpeg';
 
+    await _analyzeImage(bytes, mime);
+  }
+
+  Future<void> _analyzeImage(Uint8List bytes, String mime) async {
+    final service = ScannerService(context.read<CookieRequest>());
     setState(() => _isScanning = true);
     try {
       final result = await service.scanFoodImage(
@@ -120,14 +124,57 @@ class _ScannerScreenState extends State<ScannerScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isScanning = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('$e'),
-          backgroundColor: ChC.danger,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showScanFailureDialog(bytes, mime, e.toString());
     }
+  }
+
+  void _showScanFailureDialog(Uint8List bytes, String mime, String error) {
+    final t = ChScope.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: t.surface,
+        title: Text('Analisis belum berhasil', style: fredoka(20, t.text)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Foto tetap tersimpan sementara. Periksa koneksi lalu coba analisis lagi, atau tutup untuk memilih foto lain.',
+                style: nunito(14, t.text2),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(
+                  bytes,
+                  height: 150,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(error, style: nunito(12, t.text2)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _analyzeImage(bytes, mime);
+            },
+            child: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showAiResultSheet(Uint8List imageBytes, ScanAnalysisResult result) {
